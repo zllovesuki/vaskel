@@ -2,6 +2,7 @@ import {
   messageEnvelope as envelope,
   acceptedMessage as accepted,
 } from "@tests/helpers/messaging";
+import { observeSql } from "@tests/helpers/sql-observer";
 import {
   createExecutionContext,
   waitOnExecutionContext,
@@ -502,6 +503,51 @@ describe("captured text quotes and individual attachment removal on native owner
     });
   });
 
+  it("forwards the visible quote when the only new file is quarantined", async () => {
+    const h = await setup();
+    const original = accepted(
+      (
+        await h.source.send(principal(), {
+          ...envelope(h.sourceId),
+          body: "Original text",
+        })
+      ).outcome,
+    );
+    const file = await h.upload();
+    const selected = accepted(
+      (
+        await h.source.send(principal("bob"), {
+          ...envelope(h.sourceId),
+          body: "",
+          quote: h.reference(original.messageId),
+          attachmentIds: [file.fileId],
+        })
+      ).outcome,
+    );
+    await h.source.setAttachmentIncident(
+      { ...principal(), isOperator: true },
+      file.fileId,
+      { quarantined: true, preserve: false, incidentReference: "test-quote" },
+    );
+    const forwarded = accepted(await h.send(h.command(selected.messageId)));
+    expect(
+      await h.target.originalMessage(principal(), {
+        channelId: h.targetId,
+        messageId: forwarded.messageId,
+      }),
+    ).toMatchObject({
+      kind: "original_message",
+      message: {
+        quote: {
+          source: h.reference(original.messageId),
+          authorId: "alice",
+          body: "Original text",
+          attachmentCount: 0,
+        },
+      },
+    });
+  });
+
   it("atomically tombstones destination body and quote, removes them from FTS/replay, then collects both payloads", async () => {
     const h = await setup();
     const source = await h.sent("Retained quote contents");
@@ -672,9 +718,23 @@ describe("captured text quotes and individual attachment removal on native owner
     expect(
       await h.source.removeMessageAttachment(principal(), command),
     ).toEqual({ kind: "forbidden" });
+    // Clear the upload wake. A held file leaves only receipt reclamation due.
+    await runDurableObjectAlarm(h.source);
     const removedAt = Date.now();
-    const receipt = accepted(
-      await h.source.removeMessageAttachment(principal("bob"), command),
+    const receipt = await runInDurableObject(
+      h.source,
+      async (instance, state) => {
+        const wake = await state.storage.getAlarm();
+        expect(wake).not.toBeNull();
+        const { value, statements } = await observeSql(state.storage.sql, () =>
+          instance.removeMessageAttachment(principal("bob"), command),
+        );
+        expect(
+          statements.some(({ query }) => query.includes("message_fts")),
+        ).toBe(false);
+        expect(await state.storage.getAlarm()).toBe(wake);
+        return accepted(value);
+      },
     );
     expect(receipt.version).toBe(2);
     expect(
@@ -743,10 +803,11 @@ describe("captured text quotes and individual attachment removal on native owner
       );
     });
     expect(await env.ATTACHMENTS.head(key)).toBeNull();
-    const remaining = await h.source.snapshot(principal(), {
+    const remaining = await h.source.search(principal(), {
       channelId: h.sourceId,
+      query: "Caption",
     });
-    if (remaining.kind !== "snapshot") throw new Error(remaining.kind);
+    if (remaining.kind !== "matches") throw new Error(remaining.kind);
     expect(remaining.messages[0]).toMatchObject({
       body: "Caption",
       attachments: [{ fileId: other.fileId }],
@@ -794,6 +855,9 @@ describe("captured text quotes and individual attachment removal on native owner
       ),
     ).toEqual({ kind: "attachment_expired" });
     await runInDurableObject(h.source, (_instance, state) => {
+      expect(
+        state.storage.sql.exec("SELECT message_id FROM message_fts").toArray(),
+      ).toEqual([]);
       const row = state.storage.sql
         .exec<{ cleanup_at: number }>(
           "SELECT cleanup_at FROM attachments WHERE id = ?",

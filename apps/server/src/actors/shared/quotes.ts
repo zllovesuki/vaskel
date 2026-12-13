@@ -49,14 +49,15 @@ export async function captureQuoteInTransaction(
     .where("deleted_at", "is", null)
     .executeTakeFirst();
   if (!row || row.body === null) return { kind: "source_unavailable" };
-  const files = await database
+  const { attachmentCount } = await database
     .selectFrom("attachments")
-    .select("quarantined")
+    .select((eb) => eb.fn.countAll<number>().as("attachmentCount"))
     .where("message_id", "=", row.id)
     .where("state", "=", "claimed")
-    .execute();
+    .where("quarantined", "=", 0)
+    .executeTakeFirstOrThrow();
   const snapshot =
-    !row.body.trim() && files.length === 0 && row.quote_json
+    !row.body.trim() && attachmentCount === 0 && row.quote_json
       ? QuoteSnapshotSchema.parse(JSON.parse(row.quote_json))
       : {
           source: selected,
@@ -64,7 +65,7 @@ export async function captureQuoteInTransaction(
           body: row.body,
           createdAt: row.created_at,
           version: row.version,
-          attachmentCount: files.filter((file) => !file.quarantined).length,
+          attachmentCount,
         };
   return { kind: "quote_captured", capture: { selected, snapshot } };
 }

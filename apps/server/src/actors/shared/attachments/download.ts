@@ -4,18 +4,13 @@ import type { Principal } from "@/server/domain/principal";
 import type { OwnerDatabase } from "@/server/actors/shared/database";
 import { access, principalFailure } from "@/server/actors/shared/policy";
 import { findAttachment } from "./state";
-import {
-  matchesObject,
-  type AttachmentDownload,
-  type StoredAttachment,
-} from "./types";
+import type { AttachmentDownload } from "./types";
 
 export async function authorizeAttachmentDownload(
   storage: DurableObjectStorage,
   database: Kysely<OwnerDatabase>,
   principal: Principal,
   fileId: string,
-  observed?: StoredAttachment,
 ): Promise<
   | AttachmentFailure
   | { kind: "attachment_download"; download: AttachmentDownload }
@@ -49,19 +44,15 @@ export async function authorizeAttachmentDownload(
       row.owner_generation !== authorized.state.generation
     )
       return { kind: "not_found" };
-    if (observed && !matchesObject(row, observed))
-      return { kind: "integrity_mismatch" };
     return {
       kind: "attachment_download",
       download: {
         fileId: row.id,
         objectKey: row.object_key,
-        generation: row.owner_generation,
         version: row.object_version,
         etag: row.object_etag,
         byteLength: row.byte_length,
         filename: row.filename,
-        messageId: row.message_id,
       },
     };
   });

@@ -58,12 +58,10 @@ export type AttachmentUploadResult =
 export interface AttachmentDownload {
   fileId: string;
   objectKey: string;
-  generation: string;
   version: string;
   etag: string;
   byteLength: number;
   filename: string;
-  messageId: string;
 }
 export function storageObservation(object: R2Object): StoredAttachment {
   return {

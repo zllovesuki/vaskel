@@ -41,8 +41,6 @@ async function stored(bytes: ArrayBuffer, now = Date.now()) {
     env,
     {
       fileId,
-      generation: "fixture-generation",
-      messageId: "fixture-message",
       filename: "private-video.webm",
       objectKey: key,
       etag: object.etag,

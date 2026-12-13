@@ -291,13 +291,14 @@ export async function mutateMessage(
         })
         .where("id", "=", existing.id)
         .execute();
-      await removeSearchMessage(database, message);
+      if (deleting || operation === "edit")
+        await removeSearchMessage(database, message);
     }
-    const mentioned =
-      operation === "send" || operation === "edit"
-        ? await replaceMentions(database, message)
-        : [];
-    if (eventOperation === "delete") {
+    let mentioned: string[] = [];
+    if (operation === "send" || operation === "edit") {
+      mentioned = await replaceMentions(database, message);
+      await indexSearchMessages(database, [message]);
+    } else if (eventOperation === "delete") {
       await database
         .deleteFrom("mentions")
         .where("message_id", "=", message.id)
@@ -315,8 +316,6 @@ export async function mutateMessage(
       })
       .where("id", "=", 1)
       .execute();
-    if (message.body !== null && operation !== "react")
-      await indexSearchMessages(database, [message]);
     const progress = await database
       .selectFrom("channel_progress")
       .select("last_sequence")
@@ -358,7 +357,7 @@ export async function mutateMessage(
       .where("sequence", "<=", sequence - EVENT_RETENTION)
       .execute();
     await scheduleAlarm(storage, retentionWake(now, RECEIPT_RETENTION_MS));
-    if (eventOperation === "delete" || operation === "remove_attachment")
+    if (eventOperation === "delete")
       await scheduleAlarm(storage, now + DELETED_PAYLOAD_RETENTION_MS);
     return {
       kind: "committed",

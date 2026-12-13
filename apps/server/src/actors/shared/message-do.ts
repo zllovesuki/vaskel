@@ -42,7 +42,6 @@ import { authorizeAttachmentDownload } from "./attachments/download";
 import type {
   AttachmentUpload,
   AttachmentUploadResult,
-  StoredAttachment,
 } from "./attachments/types";
 import { maintainOwner } from "./maintenance";
 import { directory } from "./directory";
@@ -158,17 +157,12 @@ export abstract class MessageDO extends DurableObject<Env> {
   cancelAttachment(principal: Principal, fileId: string) {
     return cancelAttachment(this.ctx.storage, this.database, principal, fileId);
   }
-  authorizeAttachmentDownload(
-    principal: Principal,
-    fileId: string,
-    observed?: StoredAttachment,
-  ) {
+  authorizeAttachmentDownload(principal: Principal, fileId: string) {
     return authorizeAttachmentDownload(
       this.ctx.storage,
       this.database,
       principal,
       fileId,
-      observed,
     );
   }
   setAttachmentIncident(

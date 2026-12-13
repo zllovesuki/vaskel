@@ -11,12 +11,10 @@ const env = { AUTH_SECRET: "unit-test-instance-secret-with-thirty-two-plus" };
 const download = {
   fileId: "00000000-0000-4000-8000-000000000001",
   objectKey: "attachments/private-key",
-  generation: "generation-1",
   version: "version-1",
   etag: "etag-1",
   byteLength: 10,
   filename: "日本語 資料.txt",
-  messageId: "message-1",
 };
 const encode = (value: unknown) =>
   base64url(new TextEncoder().encode(JSON.stringify(value)));

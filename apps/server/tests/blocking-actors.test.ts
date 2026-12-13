@@ -391,7 +391,7 @@ describe("canonical pair block authority on workerd", () => {
       await h.owner.authorizeAttachmentDownload(h.bob, claimed.fileId),
     ).toMatchObject({
       kind: "attachment_download",
-      download: { messageId: receipt.messageId },
+      download: { fileId: claimed.fileId },
     });
     expect(
       await h.owner.attachmentStatus(h.alice, claimed.fileId),

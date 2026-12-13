@@ -50,7 +50,9 @@ there. The server captures authorized text and attribution. The resulting
 snapshot belongs to the destination: later source edits/deletion do not rewrite
 it. Original navigation separately checks current source access. Quotes contain
 no file identity, filename, bytes, URL or media preview; an attachment count is
-neutral context.
+neutral context. Only files visible to the reader count for capture. If all
+new files are quarantined, a quote without commentary retains its original
+text and attribution.
 
 | Selected message                                            | Captured content                                                                        |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------- |

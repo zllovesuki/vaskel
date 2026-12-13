@@ -240,8 +240,6 @@ describe("private attachments through authenticated HTTP and native R2", () => {
           version: claims.version,
           byteLength: claims.byteLength,
           filename: claims.filename,
-          generation: "",
-          messageId: "",
         },
         Date.now() - ATTACHMENT_GRANT_MS - 1_000,
       );
