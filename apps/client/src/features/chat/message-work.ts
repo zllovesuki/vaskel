@@ -1,13 +1,16 @@
-import { apiFailure } from "@/client/api/errors";
 import { MessageBodySchema, type Message } from "@vaskel/contracts/messaging";
-import { errorMessage } from "@/client/api/errors";
+import { apiFailure, errorMessage } from "@/client/api/errors";
 import { message, type UiMessage } from "@/client/features/i18n/messages";
 import { encodeMentions, type MentionDraft } from "./mentions";
 import type { TimelineCommand } from "./reconcile";
 import type { UnfinishedWorkState } from "./unfinished-work";
 
 type Inputs = {
-  edit: { draft: MentionDraft };
+  edit: {
+    originalBody: Message["body"];
+    initial: MentionDraft;
+    draft: MentionDraft;
+  };
   delete: object;
   "remove-attachment": { attachment: Message["attachments"][number] };
 };
@@ -34,8 +37,39 @@ export const emptyMessageWork: MessageWorkState = {
 };
 type MessageFacts = Pick<
   Message,
-  "id" | "channelId" | "version" | "attachments" | "quote"
+  "id" | "channelId" | "body" | "version" | "attachments" | "quote"
 >;
+
+export function hasEditConflict(
+  operation: MessageOperation | null,
+  message: MessageFacts,
+) {
+  return (
+    operation?.kind === "edit" &&
+    operation.phase === "preparing" &&
+    operation.originalBody !== message.body
+  );
+}
+
+// Completion can change the recipient without changing the visible name,
+// and reselecting an earlier mention can change the order of the ranges.
+function hasDraftChanges({ initial, draft }: Inputs["edit"]) {
+  if (initial === draft) return false;
+  if (
+    initial.body !== draft.body ||
+    initial.mentions.length !== draft.mentions.length
+  )
+    return true;
+  const ranges = draft.mentions.toSorted((a, b) => a.start - b.start);
+  return initial.mentions.some(({ start, end, userId }, index) => {
+    const current = ranges[index]!;
+    return (
+      start !== current.start ||
+      end !== current.end ||
+      userId !== current.userId
+    );
+  });
+}
 
 /** Conversation-owned operations outlive their virtualized row views. */
 export class MessageWork {
@@ -59,8 +93,8 @@ export class MessageWork {
       error: clearError ? null : current.error,
     });
   }
-  beginEdit(id: string, draft: MentionDraft) {
-    this.begin(id, { kind: "edit", draft });
+  beginEdit({ id, body }: Pick<Message, "id" | "body">, draft: MentionDraft) {
+    this.begin(id, { kind: "edit", originalBody: body, initial: draft, draft });
   }
   beginDelete(id: string) {
     this.begin(id, { kind: "delete" });
@@ -148,9 +182,11 @@ export class MessageWork {
   async submit(
     facts: MessageFacts,
     execute: (command: TimelineCommand) => Promise<unknown>,
+    reviewedBody?: Message["body"],
   ) {
     const current = this.get(facts.id).operation;
     if (!this.active || !current || current.phase === "submitting") return;
+    if (hasEditConflict(current, facts) && reviewedBody !== facts.body) return;
     const attempt =
       current.phase === "preparing"
         ? this.prepare(current, facts)
@@ -196,7 +232,12 @@ export class MessageWork {
     for (const { operation } of this.entries.values()) {
       if (operation?.phase === "submitting") return "sending";
       if (operation?.phase === "retained") status = "uncertain";
-      else if (operation?.kind === "edit" && status === null) status = "draft";
+      else if (
+        operation?.kind === "edit" &&
+        status === null &&
+        hasDraftChanges(operation)
+      )
+        status = "draft";
     }
     return status;
   };

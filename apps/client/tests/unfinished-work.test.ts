@@ -84,9 +84,16 @@ describe("unfinished message-edit navigation", () => {
     );
     const first = deferred<void>();
     const second = deferred<void>();
-    const facts = { channelId: "general", version: 1, attachments: [] };
-    work.beginEdit("first", { body: "First edit", mentions: [] });
-    work.beginEdit("second", { body: "Second edit", mentions: [] });
+    const facts = {
+      channelId: "general",
+      body: "Original",
+      version: 1,
+      attachments: [],
+    };
+    for (const id of ["first", "second"]) {
+      work.beginEdit({ ...facts, id }, { body: facts.body, mentions: [] });
+      work.changeDraft(id, { body: `${id} edit`, mentions: [] });
+    }
     const firstSubmit = work.submit(
       { ...facts, id: "first" },
       () => first.promise,

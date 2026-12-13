@@ -15,10 +15,12 @@ accepted receipts under current read authority before applying new-send
 blocking/capacity or claiming files again. Expired retries cannot become new
 messages after receipt pruning. Send receipts and socket events may arrive in
 either order and reconcile to one message.
-[Command admission](../apps/server/src/actors/shared/message-command.ts) owns retry
-validity. Command and block receipts become eligible for physical reclamation
-after seven days; [owner retention](operations.md#retention-and-incident-handling)
-defines the shared bounded schedule and durable wakeup.
+[Command admission](../apps/server/src/actors/shared/message-command.ts) checks
+the 24-hour retry window before looking up a receipt. If a Send response was
+lost, expiry leaves its outcome unknown. Check the conversation before sending
+again. A device clock more than 30 seconds ahead can also cause rejection.
+Command and block receipts become eligible for physical reclamation after seven
+days under the [owner retention policy](operations.md#retention-and-incident-handling).
 
 The client completes an accepted command from its durable receipt and lets the
 active connection reconcile independently. A cleared composer does not promise

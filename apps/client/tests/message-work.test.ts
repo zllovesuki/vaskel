@@ -9,9 +9,11 @@ const attachment = { fileId: "file", filename: "picture.png", byteLength: 4 };
 const facts = {
   id: "message",
   channelId: "general",
+  body: "Original",
   version: 1,
   attachments: [attachment],
 };
+const original = { body: facts.body, mentions: [] };
 const draft = { body: "An edit", mentions: [] };
 
 function pendingEdit() {
@@ -20,15 +22,60 @@ function pendingEdit() {
   const execute = vi.fn<(command: TimelineCommand) => Promise<void>>(
     () => response.promise,
   );
-  work.beginEdit(facts.id, draft);
+  work.beginEdit(facts, original);
+  work.changeDraft(facts.id, draft);
   const submitting = work.submit(facts, execute);
   return { work, response, execute, submitting };
 }
 
 describe("inline operation ownership", () => {
+  it("protects changed text and mention identities, but not untouched or reverted edits", () => {
+    const work = new MessageWork();
+    const first = { start: 0, end: 3, userId: "first" };
+    const second = { start: 4, end: 7, userId: "second" };
+    const initial = { body: "@Jo @Jo", mentions: [first, second] };
+    work.beginEdit(
+      { ...facts, body: "[](/mentions/first) [](/mentions/second)" },
+      initial,
+    );
+    expect(work.status()).toBeNull();
+    work.changeDraft(facts.id, { ...initial, body: "@Jo @Jo!" });
+    expect(work.status()).toBe("draft");
+    work.changeDraft(facts.id, {
+      ...initial,
+      mentions: [{ ...first, userId: "second" }, second],
+    });
+    expect(work.status()).toBe("draft");
+    work.changeDraft(facts.id, { ...initial, mentions: [second, first] });
+    expect(work.status()).toBeNull();
+  });
+
+  it("only replaces changed text after review of the current body", async () => {
+    const work = new MessageWork();
+    const execute = vi.fn(async (_command: TimelineCommand) => {});
+    work.beginEdit(facts, original);
+    work.changeDraft(facts.id, draft);
+    const latest = { ...facts, body: "Another edit", version: 2 };
+    await work.submit(latest, execute);
+    const newer = { ...facts, body: "One more edit", version: 3 };
+    await work.submit(newer, execute, latest.body);
+    expect(execute).not.toHaveBeenCalled();
+    expect(work.get(facts.id).operation).toMatchObject({
+      phase: "preparing",
+      draft,
+    });
+    expect(work.status()).toBe("draft");
+    await work.submit(newer, execute, newer.body);
+    expect(execute).toHaveBeenCalledExactlyOnceWith({
+      operation: "edit",
+      body: expect.objectContaining({ body: draft.body, expectedVersion: 3 }),
+    });
+    expect(work.status()).toBeNull();
+  });
+
   it("takes current message facts at first Submit and retains the exact command across retries", async () => {
     const work = new MessageWork();
-    work.beginEdit(facts.id, draft);
+    work.beginEdit(facts, original);
     work.changeDraft(facts.id, { body: "", mentions: [] });
     const execute = vi
       .fn<(command: TimelineCommand) => Promise<void>>()
@@ -48,7 +95,10 @@ describe("inline operation ownership", () => {
     work.changeDraft(facts.id, draft);
     // Replay can remove the attachment that originally permitted an empty caption.
     // The original attempt does not become a fresh edit against those newer facts.
-    await work.submit({ ...facts, version: 5, attachments: [] }, execute);
+    await work.submit(
+      { ...facts, body: "Newer text", version: 5, attachments: [] },
+      execute,
+    );
     expect(execute.mock.calls[1]![0]).toBe(command);
     expect(work.get(facts.id).operation).toBeNull();
   });
@@ -56,7 +106,8 @@ describe("inline operation ownership", () => {
   it("rejects an invalid fresh edit without freezing it, then sends the correction", async () => {
     const work = new MessageWork();
     const execute = vi.fn(async (_command: TimelineCommand) => {});
-    work.beginEdit(facts.id, { body: "", mentions: [] });
+    work.beginEdit(facts, original);
+    work.changeDraft(facts.id, { body: "", mentions: [] });
     await work.submit({ ...facts, attachments: [] }, execute);
     expect(execute).not.toHaveBeenCalled();
     expect(work.get(facts.id)).toMatchObject({
@@ -75,7 +126,8 @@ describe("inline operation ownership", () => {
       .fn<(command: TimelineCommand) => Promise<void>>()
       .mockRejectedValueOnce(new ApiError("stale_version", 409))
       .mockResolvedValueOnce();
-    work.beginEdit(facts.id, draft);
+    work.beginEdit(facts, original);
+    work.changeDraft(facts.id, draft);
     await work.submit(facts, execute);
     expect(work.get(facts.id).operation).toMatchObject({
       kind: "edit",
@@ -133,7 +185,7 @@ describe("inline operation ownership", () => {
       const execute = vi.fn(async (_command: TimelineCommand) => {
         throw new NetworkError();
       });
-      if (kind === "edit") work.beginEdit(facts.id, draft);
+      if (kind === "edit") work.beginEdit(facts, original);
       else work.beginDelete(facts.id);
       await work.submit(facts, execute);
       expect(work.status()).toBe("uncertain");

@@ -104,10 +104,13 @@ accessible presentation belong to [Lounge](frontend-design.md#composer).
 Account retirement purges drafts/files with the account fence in one IndexedDB
 transaction. Confirmed destination access loss retires its separate draft-owner
 epoch so delayed writes cannot return. History eviction/content invalidation
-must not erase authored text. Inline message edits and exact edit/delete/remove
-attempts remain conversation-owned and retain their navigation guard; they are
-not saved new-message drafts. Offline authoring/queued sending remains deferred
-despite online drafts surviving disconnection and reload.
+must not erase authored text.
+
+The conversation owns inline edits and exact edit, delete and removal attempts.
+Navigation warns about unsaved edits and pending or uncertain actions. Opening
+an editor and leaving the original text and mentions intact requires no warning.
+If the message text changes elsewhere, the editor shows the latest version
+before the author can replace it. A retry keeps the original command unchanged.
 
 ## Offline application shell
 

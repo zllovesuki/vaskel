@@ -261,6 +261,14 @@ describe("draft-owned authoring", () => {
       uncertain: true,
       record: { attempt },
     });
+
+    send.mockRejectedValueOnce(new ApiError("command_expired", 409));
+    await controller.submit(false, send);
+    expect(controller.getSnapshot()).toMatchObject({
+      phase: "retained",
+      record: { attempt },
+      error: { key: "chat.sendExpired" },
+    });
   });
 
   it("only retries local cleanup after an accepted Send, retaining work without canceling claimed files", async () => {

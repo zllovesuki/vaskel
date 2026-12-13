@@ -1,5 +1,5 @@
 import { message, type UiMessage } from "@/client/features/i18n/messages";
-import { errorMessage } from "@/client/api/client";
+import { apiFailure, errorMessage } from "@/client/api/client";
 import {
   SendMessageSchema,
   type SendMessage,
@@ -240,7 +240,11 @@ export class DraftController {
       await this.finish();
     } catch (failure) {
       if (!this.active || this.state.phase === "cleanup") return;
-      this.setError(errorMessage(failure));
+      this.setError(
+        apiFailure(failure)?.code === "command_expired"
+          ? message("chat.sendExpired")
+          : errorMessage(failure),
+      );
       if (isDefiniteSendRejection(failure, submitting.uncertain)) {
         this.authoring(this.state.record);
         void this.uploads.recheck();

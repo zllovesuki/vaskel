@@ -25,6 +25,7 @@ import {
   ReactionPills,
   type ReactionEmoji,
 } from "@/client/features/chat/reactions";
+import { hasEditConflict } from "./message-work";
 import { useMessageWork } from "./message-work-context";
 import type { TimelineCommand } from "@/client/features/chat/reconcile";
 
@@ -76,6 +77,7 @@ export function MessageRow({
 
   const { work, state } = useMessageWork(message.id);
   const { operation, error } = state;
+  const conflict = hasEditConflict(operation, message);
   const pending = operation?.phase === "submitting";
   const retained = operation?.phase === "retained";
   const attempted = pending || retained;
@@ -131,10 +133,10 @@ export function MessageRow({
       ? (operation.phase === "preparing" ? removingFile : operation.attachment)
           ?.filename
       : undefined;
-  function act() {
+  function act(reviewedBody?: Message["body"]) {
     if (!online || !user || !command || !work) return;
     if (operation?.kind === "delete" && !own && !canDeleteOthers) return;
-    return work.submit(message, command);
+    return work.submit(message, command, reviewedBody);
   }
   async function react(emoji: ReactionEmoji, on: boolean) {
     if (!online || !user || !command || reacting.has(emoji)) return;
@@ -239,6 +241,23 @@ export function MessageRow({
             void act();
           }}
         >
+          {conflict && (
+            <div
+              role="status"
+              className="mb-2 rounded-lg bg-subtle p-3 text-ui"
+            >
+              <p className="mb-1 font-medium">{t("chat.editConflict")}</p>
+              {message.body ? (
+                <BodyView
+                  body={message.body}
+                  names={names}
+                  className="max-h-40 overflow-auto"
+                />
+              ) : (
+                t("chat.editTextRemoved")
+              )}
+            </div>
+          )}
           <MentionField
             draft={operation.draft}
             onDraftChange={(draft) => work?.changeDraft(message.id, draft)}
@@ -252,13 +271,20 @@ export function MessageRow({
           />
           <div className={buttonRowStyles}>
             <button
+              key={conflict ? message.version : "save"}
+              type={conflict ? "button" : "submit"}
+              onClick={conflict ? () => void act(message.body) : undefined}
               className={buttonStyles({
-                variant: "primary",
+                variant: conflict ? "danger" : "primary",
                 size: "small",
               })}
               disabled={pending || !online}
             >
-              {attempted ? t("chat.retrySave") : t("chat.save")}
+              {conflict
+                ? t("chat.replaceLatest")
+                : attempted
+                  ? t("chat.retrySave")
+                  : t("chat.save")}
             </button>
             <button
               type="button"
@@ -357,7 +383,7 @@ export function MessageRow({
           onCancel={() => work?.cancel(message.id)}
         />
       )}
-      {error && (
+      {error && !(conflict && error.key === "api.staleVersion") && (
         <p role="alert" className="text-ui text-error">
           {text(error)}
         </p>
@@ -387,7 +413,7 @@ export function MessageRow({
               own && command
                 ? () => {
                     work?.beginEdit(
-                      message.id,
+                      message,
                       decodeMentionDraft(
                         message.body ?? "",
                         names,
