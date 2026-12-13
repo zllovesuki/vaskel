@@ -56,6 +56,10 @@ export function WorkspaceSidebar({
   const conversations = resources.filter(
     (resource) => resource.owner.kind === "conversation",
   );
+  function finishNavigation(close: () => void) {
+    close();
+    onNavigate();
+  }
 
   return (
     <aside
@@ -78,7 +82,9 @@ export function WorkspaceSidebar({
       <HomeHeader
         wordmark={
           <Wordmark
-            render={(props) => <Link {...props} to="/" search={{}} />}
+            render={(props) => (
+              <Link {...props} to="/" search={{}} onClick={onNavigate} />
+            )}
           />
         }
         close={
@@ -114,7 +120,7 @@ export function WorkspaceSidebar({
                     <h3 className="text-ui font-semibold">
                       {t("workspace.createServer")}
                     </h3>
-                    <NewServerForm close={close} />
+                    <NewServerForm close={() => finishNavigation(close)} />
                   </section>
                 )}
               </div>
@@ -207,7 +213,9 @@ export function WorkspaceSidebar({
               })}
               title={t("workspace.startConversation")}
             >
-              {(close) => <PeoplePicker close={close} />}
+              {(close) => (
+                <PeoplePicker close={() => finishNavigation(close)} />
+              )}
             </DialogButton>
           }
         >

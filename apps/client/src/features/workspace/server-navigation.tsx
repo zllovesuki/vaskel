@@ -210,6 +210,7 @@ export function ServerNavigation({
             <NewChannelForm
               resource={resource}
               close={() => setAdding(false)}
+              onNavigate={onNavigate}
             />
           </ModalDialog>
         )}

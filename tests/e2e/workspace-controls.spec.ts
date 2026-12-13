@@ -260,6 +260,55 @@ test("signed-in sign-in reveals the shell while Home chooses a destination", asy
   }
 });
 
+test("phone Home reveals selected destinations and stays open on Cancel", async ({
+  app,
+  page,
+}) => {
+  await app.open(page, app.owner, roomPath(app.circle));
+  await page.setViewportSize({ width: 390, height: 844 });
+  const home = page.getByRole("button", {
+    name: "Open conversations",
+    exact: true,
+  });
+  const dialog = page.getByRole("dialog");
+  const heading = page.getByRole("heading", { level: 1 });
+
+  await home.click();
+  await page.getByRole("button", { name: "New direct message" }).click();
+  await dialog.getByLabel("Find someone by name").fill(app.dm.name);
+  await dialog.getByRole("button", { name: app.dm.name, exact: true }).click();
+  await expect(page).toHaveURL(`${app.origin}${roomPath(app.dm)}`);
+  await expect(heading).toHaveText(app.dm.name);
+
+  await home.click();
+  const actions = page.getByRole("button", { name: "Circle actions" });
+  const addRoom = page.getByRole("menuitem", { name: "Add a room" });
+  await actions.click();
+  await addRoom.click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(actions).toBeFocused();
+  await actions.click();
+  await addRoom.click();
+  await dialog.getByLabel("Room name").fill("Trip planning");
+  await dialog.getByRole("button", { name: "Create room" }).click();
+  await expect(heading).toHaveText("Trip planning");
+
+  await home.click();
+  await page.getByRole("button", { name: "Add a circle" }).click();
+  await dialog.getByLabel("Circle name").fill("Book club");
+  await dialog.getByLabel("First room").fill("Reading list");
+  await dialog.getByRole("button", { name: "Create circle" }).click();
+  await expect(heading).toHaveText("Reading list");
+
+  await home.click();
+  await page.getByRole("link", { name: "Search messages" }).click();
+  await page
+    .getByRole("button", { name: "Conversations", exact: true })
+    .click();
+  await page.getByRole("link", { name: "vaskel", exact: true }).click();
+  await expect(heading).toHaveText("Reading list");
+});
+
 test("mobile navigation restores focus on every workspace surface", async ({
   app,
   page,

@@ -23,9 +23,11 @@ import {
 export function NewChannelForm({
   resource,
   close,
+  onNavigate,
 }: {
   resource: ResourceSummary;
   close: () => void;
+  onNavigate: () => void;
 }) {
   const { t } = useI18n();
   const { canUseNetwork } = useAccess();
@@ -64,6 +66,7 @@ export function NewChannelForm({
         search: {},
       });
       close();
+      onNavigate();
     },
   });
   const form = useAppForm({
