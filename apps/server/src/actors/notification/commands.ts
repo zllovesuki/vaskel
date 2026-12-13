@@ -1,3 +1,4 @@
+import { sql } from "kysely";
 import {
   NOTIFICATION_DEVICE_LIMIT,
   NOTIFICATION_ROOM_LIMIT,
@@ -132,30 +133,33 @@ export async function applyCommand(
         await database.deleteFrom("notification_pending").execute();
     } else {
       const key = roomKey(command);
-      const existing = await database
-        .selectFrom("notification_rooms")
-        .selectAll()
-        .where("room_key", "=", key)
-        .executeTakeFirst();
-      const count = await database
-        .selectFrom("notification_rooms")
-        .select((eb) => eb.fn.countAll<number>().as("n"))
-        .executeTakeFirstOrThrow();
-      const reset = command.mode === "direct" && command.mutedUntil === null;
-      if (!reset && !existing && count.n >= NOTIFICATION_ROOM_LIMIT)
-        return { outcome: { kind: "capacity" } };
-      const preference = {
-        owner: command.owner,
-        roomId: command.roomId,
-        mode: command.mode,
-        mutedUntil: command.mutedUntil,
-      };
-      if (reset)
+      const now = Date.now();
+      const muted = (command.mutedUntil ?? 0) > now;
+      if (command.mode === "direct" && !muted)
         await database
           .deleteFrom("notification_rooms")
           .where("room_key", "=", key)
           .execute();
-      else
+      else {
+        // An expired Direct mute is the implicit default and takes no preference slot.
+        await sql`DELETE FROM notification_rooms
+          WHERE json_extract(preference_json, '$.mode') = 'direct'
+          AND json_extract(preference_json, '$.mutedUntil') <= ${now}`.execute(
+          database,
+        );
+        const count = await database
+          .selectFrom("notification_rooms")
+          .select((eb) => eb.fn.countAll<number>().as("n"))
+          .where("room_key", "!=", key)
+          .executeTakeFirstOrThrow();
+        if (count.n >= NOTIFICATION_ROOM_LIMIT)
+          return { outcome: { kind: "capacity" } };
+        const preference = {
+          owner: command.owner,
+          roomId: command.roomId,
+          mode: command.mode,
+          mutedUntil: muted ? command.mutedUntil : null,
+        };
         await database
           .insertInto("notification_rooms")
           .values({
@@ -168,7 +172,8 @@ export async function applyCommand(
               .doUpdateSet({ preference_json: JSON.stringify(preference) }),
           )
           .execute();
-      if (command.mode === "nothing" || (command.mutedUntil ?? 0) > Date.now())
+      }
+      if (command.mode === "nothing" || muted)
         await database
           .deleteFrom("notification_pending")
           .where("room_key", "=", key)

@@ -815,7 +815,6 @@
   "notifications.staleRevision": "These settings changed on another device and were refreshed. Make your change again.",
   "notifications.deviceGone": "That device was already removed.",
   "notifications.enableConflict": "Couldn’t finish enabling. Turn notifications off on this device, then enable them again.",
-  "notifications.deviceLimit": "This account already has {count} receiving devices. Remove one first.",
   "notifications.roomTitle": "Conversation notifications",
   "notifications.roomTitleMuted": "Conversation notifications, muted",
   "notifications.roomTitleOff": "Conversation notifications, off",

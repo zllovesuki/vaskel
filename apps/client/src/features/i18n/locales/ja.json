@@ -815,7 +815,6 @@
   "notifications.staleRevision": "この設定は別の端末で変更されたため、最新の内容に更新しました。もう一度変更してください。",
   "notifications.deviceGone": "その端末はすでに削除されています。",
   "notifications.enableConflict": "有効化を完了できませんでした。この端末で通知をオフにしてから、もう一度有効にしてください。",
-  "notifications.deviceLimit": "このアカウントではすでに {count} 台の端末が通知を受け取っています。先に端末を1つ削除してください。",
   "notifications.roomTitle": "会話の通知",
   "notifications.roomTitleMuted": "会話の通知、ミュート中",
   "notifications.roomTitleOff": "会話の通知、オフ",

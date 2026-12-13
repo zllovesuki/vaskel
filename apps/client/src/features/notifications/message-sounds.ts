@@ -93,11 +93,14 @@ export class SoundPlayer {
   unlock(): Promise<boolean> {
     if (this.unlocked) return Promise.resolve(true);
     this.context ??= this.create();
-    const context = this.context;
-    if (!context) return Promise.resolve(false);
+    return this.context ? this.resume(this.context) : Promise.resolve(false);
+  }
+  /** Even a suppressed cue or a late resume needs to rest the device. */
+  private resume(context: AudioContext) {
     return context.resume().then(
       () => {
-        if (context.state !== "running") return false;
+        if (this.context !== context || context.state !== "running")
+          return false;
         this.unlocked = true;
         this.rest();
         return true;
@@ -111,7 +114,7 @@ export class SoundPlayer {
     if (!this.unlocked || !context || context.state === "closed") return false;
     if (context.state !== "running")
       await Promise.race([
-        context.resume().catch(() => {}),
+        this.resume(context),
         new Promise((resolve) => setTimeout(resolve, RESUME_WAIT_MS)),
       ]);
     return context.state === "running";
@@ -241,18 +244,15 @@ export async function playMessageSound(
   player: SoundPlayer,
   current: () => boolean,
 ) {
-  if (
-    !messageSoundsEnabled() ||
-    !wantsSound(settings, arrival, Date.now()) ||
-    !(await player.prepare()) ||
-    !current()
-  )
+  if (!messageSoundsEnabled() || !wantsSound(settings, arrival, Date.now()))
     return false;
   const viewing = viewingLockName(accountId, arrival.owner, arrival.channelId);
-  if (viewingHere.has(viewing)) return false;
+  if (viewingHere.has(viewing) || !(await player.prepare())) return false;
+  const start = () =>
+    current() && !viewingHere.has(viewing) && startOnce(player);
   const locks = navigator.locks;
   // Without Web Locks each tab keeps its own view and cooldown; duplicates are accepted.
-  if (!locks) return startOnce(player);
+  if (!locks) return start();
   const held = await locks
     .query()
     .then((snapshot) => snapshot.held ?? [])
@@ -261,6 +261,6 @@ export async function playMessageSound(
   return locks.request(
     `vaskel:message-sound:${accountId}`,
     { ifAvailable: true },
-    (lock) => lock !== null && current() && startOnce(player),
+    (lock) => lock !== null && start(),
   );
 }

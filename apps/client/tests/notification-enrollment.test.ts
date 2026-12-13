@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/client/api/errors";
+import { notificationErrorMessage } from "@/client/features/notifications/errors";
 import type {
   NotificationCommand,
   NotificationState,
@@ -128,6 +129,12 @@ beforeEach(() => {
   );
 });
 afterEach(() => vi.unstubAllGlobals());
+
+it("does not mistake a shared capacity refusal for a full device list", () => {
+  expect(notificationErrorMessage(new ApiError("capacity", 429))).toEqual({
+    key: "api.capacity",
+  });
+});
 
 describe("browser notification account binding", () => {
   it("rejects a lifetime changed while permission is pending, before creating a subscription", async () => {

@@ -815,7 +815,6 @@
   "notifications.staleRevision": "这些设置已在其他设备上更改，并已刷新为最新内容。请重新更改一次。",
   "notifications.deviceGone": "那台设备已经移除了。",
   "notifications.enableConflict": "未能完成启用。请先在这台设备上关闭通知，再重新启用。",
-  "notifications.deviceLimit": "这个账号已有 {count} 台设备接收通知。请先移除一台。",
   "notifications.roomTitle": "对话通知",
   "notifications.roomTitleMuted": "对话通知，已静音",
   "notifications.roomTitleOff": "对话通知，已关闭",

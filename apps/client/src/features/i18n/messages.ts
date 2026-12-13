@@ -16,7 +16,6 @@ type ParameterizedMessages = {
   "notifications.enabledAt": { date: string };
   "notifications.removeNamed": { name: string };
   "notifications.removeConfirm": { name: string };
-  "notifications.deviceLimit": { count: number };
   "api.unknownWithReference": { requestId: string };
   "account.revokeSessionNamed": { name: string };
   "account.revokeConfirm": { name: string };

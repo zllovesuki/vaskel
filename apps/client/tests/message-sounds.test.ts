@@ -194,6 +194,34 @@ describe("message sound playback", () => {
     expect(context?.state).toBe("closed");
   });
 
+  it("rests a context that resumed after the cue timed out", async () => {
+    const sounds = await tab();
+    const { player, context } = await unlocked(sounds);
+    await vi.advanceTimersByTimeAsync(3_000);
+    context.resume.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          setTimeout(() => {
+            context.state = "running";
+            resolve();
+          }, 500);
+        }),
+    );
+    const cue = sounds.playMessageSound(
+      accountId,
+      arrival,
+      allowed,
+      player,
+      () => true,
+    );
+    await vi.advanceTimersByTimeAsync(500);
+    expect(await cue).toBe(false);
+    expect(context.state).toBe("running");
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(context.started).toBe(0);
+    expect(context.state).toBe("suspended");
+  });
+
   it("decides from the settings this tab last read", async () => {
     const { wantsSound } = await tab();
     const now = Date.now();
@@ -231,6 +259,7 @@ describe("message sound playback", () => {
       arrival.channelId,
     );
 
+    await vi.advanceTimersByTimeAsync(first.MESSAGE_SOUND_COOLDOWN_MS);
     const muted = settings({ mode: "direct", mutedUntil: Date.now() + 60_000 });
     expect(
       await first.playMessageSound(
@@ -261,6 +290,10 @@ describe("message sound playback", () => {
       ),
     ).toBe(false);
     expect(storage.values.has("vaskel.messageSoundAt")).toBe(false);
+    // Neither tab started a cue, but both prepared audio before seeing the lock.
+    await vi.advanceTimersByTimeAsync(first.MESSAGE_SOUND_COOLDOWN_MS);
+    expect(a.context.state).toBe("suspended");
+    expect(b.context.state).toBe("suspended");
     manager.held.delete(viewing);
 
     expect(
@@ -284,6 +317,7 @@ describe("message sound playback", () => {
     expect(b.context.started).toBe(0);
 
     await vi.advanceTimersByTimeAsync(first.MESSAGE_SOUND_COOLDOWN_MS);
+    expect(b.context.state).toBe("suspended");
     expect(
       await second.playMessageSound(
         accountId,

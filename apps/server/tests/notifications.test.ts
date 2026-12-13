@@ -8,6 +8,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   NotificationOutcomeSchema,
   NOTIFICATION_GROUP_WAIT_MS,
+  NOTIFICATION_ROOM_LIMIT,
   NOTIFICATION_ROOM_SPACING_MS,
   NOTIFICATION_WORK_LIFETIME_MS,
   type NotificationCommand,
@@ -532,6 +533,61 @@ describe("account notification actor native state", () => {
         await database.selectFrom("notification_spacing").selectAll().execute(),
       ).toHaveLength(1);
     });
+  });
+  it("reclaims expired Direct mutes at capacity without dropping active or explicit preferences", async () => {
+    const { actor, principal, state } = await setup();
+    const { owner, roomId } = reference();
+    const expired = Date.now() - 1;
+    const active = Date.now() + 60_000;
+    await runInDurableObject(actor, async (_, ctx) => {
+      const database = notificationDatabase(ctx.storage);
+      for (let i = 0; i < NOTIFICATION_ROOM_LIMIT; i++) {
+        const preference = {
+          owner,
+          roomId: crypto.randomUUID(),
+          mode: i < 2 ? "direct" : i === 2 ? "nothing" : "all",
+          mutedUntil: i === 1 ? active : expired,
+        };
+        await database
+          .insertInto("notification_rooms")
+          .values({
+            room_key: roomKey(preference),
+            preference_json: JSON.stringify(preference),
+          })
+          .execute();
+      }
+    });
+    const command = {
+      ...commandBase(state.revision),
+      kind: "room",
+      owner,
+      roomId,
+      mode: "all",
+      mutedUntil: null,
+    } as const;
+    const full = stateOf(await actor.command(principal, command));
+    expect(full.rooms).toHaveLength(NOTIFICATION_ROOM_LIMIT);
+    expect(full.rooms.filter((room) => room.mode === "direct")).toEqual([
+      expect.objectContaining({ mutedUntil: active }),
+    ]);
+    expect(
+      (
+        await actor.command(principal, {
+          ...command,
+          ...commandBase(full.revision),
+          roomId: crypto.randomUUID(),
+        })
+      ).kind,
+    ).toBe("capacity");
+    const reset = stateOf(
+      await actor.command(principal, {
+        ...command,
+        ...commandBase(full.revision),
+        mode: "direct",
+        mutedUntil: expired,
+      }),
+    );
+    expect(reset.rooms).toHaveLength(NOTIFICATION_ROOM_LIMIT - 1);
   });
   it("returns a reset room to its implicit default and rejects tests for replaced enrollments", async () => {
     const s = await setup(),

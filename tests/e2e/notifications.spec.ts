@@ -5,6 +5,7 @@ import {
   roomPath,
   type Account,
   type BrowserApplication,
+  type Room,
 } from "@tests/e2e/fixtures";
 import {
   chimes,
@@ -169,6 +170,44 @@ test("notification settings enroll, test, pause and remove a browser; room setti
     mode: "all",
     roomId: app.circle.channelId,
   });
+});
+
+test("a lost removal response still allows local cleanup after reloading", async ({
+  app,
+  page,
+}) => {
+  await syntheticPush(page);
+  await app.open(page, app.owner, "/settings/notifications");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Enable on this device").click();
+  await expect(button("Send test notification")).toBeEnabled();
+  let commands = 0;
+  await page.route("**/api/notifications/commands", async (route) => {
+    commands++;
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    await route.abort("connectionreset");
+  });
+  await button("Turn off on this device").click();
+  await expect(button("Try again")).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByText("No devices are receiving notifications."),
+  ).toBeVisible();
+  await expect(button("Send test notification")).toHaveCount(0);
+  await button("Turn off on this device").click();
+  await expect(button("Enable on this device")).toBeEnabled();
+  expect(commands).toBe(1);
+  expect(
+    await page.evaluate(() => [
+      localStorage.getItem("vaskel.notification-binding"),
+      localStorage.getItem("synthetic.push"),
+    ]),
+  ).toEqual([null, null]);
 });
 
 test("another tab observes the same enrollment after subscription creation finishes", async ({
@@ -492,14 +531,19 @@ test("message sounds play once per browser, stay quiet where you look and follow
   await expect.poll(() => readyCount(frames)).toBeGreaterThan(0);
   await page.mouse.click(4, 4);
   await visit(other, otherFrames, "/settings/notifications");
-  const arrived = (sequence: number) =>
-    expect
-      .poll(() =>
-        frames.some(
-          (frame) => frame.type === "activity" && frame.sequence === sequence,
-        ),
-      )
-      .toBe(true);
+  const sendAndWait = async (target: Room, body: string) => {
+    const { sequence } = await app.sendReceipt(app.owner, target, body);
+    // Sequences are owner-local. A quiet tab must have received this exact arrival.
+    const activity = expect.objectContaining({
+      type: "activity",
+      owner: target.owner,
+      channelId: target.channelId,
+      sequence,
+      direct: target.owner.kind === "conversation",
+    });
+    for (const received of [frames, otherFrames])
+      await expect.poll(() => received).toContainEqual(activity);
+  };
   const afterCooldown = () => page.waitForTimeout(3_500);
   // A change made elsewhere reaches both tabs through a settings hint.
   const changeElsewhere = async (preference: Parameters<typeof room>[2]) => {
@@ -515,11 +559,8 @@ test("message sounds play once per browser, stay quiet where you look and follow
       if (new URL(request.url()).pathname.startsWith("/api/notifications"))
         settingsReads.push(request.url());
     });
-  await app.sendReceipt(app.owner, app.dm, "Are you around?");
+  await sendAndWait(app.dm, "Are you around?");
   await expect.poll(heard).toBe(1);
-  expect(
-    frames.some((frame) => frame.type === "activity" && frame.direct === true),
-  ).toBe(true);
   expect(settingsReads).toEqual([]);
 
   // The same conversation on screen in another tab stays quiet.
@@ -529,9 +570,7 @@ test("message sounds play once per browser, stay quiet where you look and follow
     other.getByText("Are you around?", { exact: true }),
   ).toBeVisible();
   await afterCooldown();
-  await arrived(
-    (await app.sendReceipt(app.owner, app.dm, "Still here?")).sequence,
-  );
+  await sendAndWait(app.dm, "Still here?");
   await page.waitForTimeout(500);
   expect(await heard()).toBe(1);
 
@@ -540,7 +579,7 @@ test("message sounds play once per browser, stay quiet where you look and follow
   await changeElsewhere({ mode: "all", mutedUntil: null });
   await afterCooldown();
   for (const body of ["One", "Two", "Three"])
-    await app.sendReceipt(app.owner, app.circle, body);
+    await sendAndWait(app.circle, body);
   await expect.poll(heard).toBe(2);
   await page.waitForTimeout(1_000);
   expect(await heard()).toBe(2);
@@ -548,9 +587,7 @@ test("message sounds play once per browser, stay quiet where you look and follow
   // A confirmed mute, wherever it was chosen, silences the next message.
   await changeElsewhere({ mode: "all", mutedUntil: Date.now() + 3_600_000 });
   await afterCooldown();
-  await arrived(
-    (await app.sendReceipt(app.owner, app.circle, "Muted")).sequence,
-  );
+  await sendAndWait(app.circle, "Muted");
   await page.waitForTimeout(500);
   expect(await heard()).toBe(2);
 
@@ -561,7 +598,7 @@ test("message sounds play once per browser, stay quiet where you look and follow
     })
     .click();
   await afterCooldown();
-  await arrived((await app.sendReceipt(app.owner, app.dm, "Hello?")).sequence);
+  await sendAndWait(app.dm, "Hello?");
   await page.waitForTimeout(500);
   expect(await heard()).toBe(2);
   // Turning it back on previews the sound.

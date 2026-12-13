@@ -108,9 +108,16 @@ export function ThisDevice({
     queryFn: readBrowserSubscription,
     enabled: supported,
   });
+  // A lost removal response or interrupted logout can leave only local cleanup.
+  const removeId =
+    binding &&
+    !foreign &&
+    (here || binding.cleanupFailed || binding.pending?.kind === "remove")
+      ? binding.deviceId
+      : null;
   // A subscription this account's binding does not own can only be released, never adopted.
   const orphaned =
-    !here &&
+    !removeId &&
     !!subscription.data &&
     (binding === null ||
       (!foreign && binding.endpoint !== subscription.data.endpoint));
@@ -123,6 +130,7 @@ export function ThisDevice({
       : operation?.kind
     : undefined;
   const canEnable = !disabled && supported && !blocked;
+  const turningOff = running === "remove-this-device" || running === "release";
   let content: ReactNode;
   if (phase === "failed")
     content = (
@@ -163,54 +171,38 @@ export function ThisDevice({
         )}
       </SectionBones>
     );
-  else if (here)
+  else if (removeId || orphaned)
     content = (
       <div className={buttonRowStyles}>
-        <button
-          className={buttonStyles()}
-          disabled={disabled || blocked}
-          aria-busy={running === "test"}
-          onClick={() =>
-            change({
-              kind: "test",
-              deviceId: here.deviceId,
-              subscriptionVersion: here.subscriptionVersion,
-            })
-          }
-        >
-          <PendingLabel
-            pending={running === "test"}
-            label={t("notifications.sending")}
+        {here && (
+          <button
+            className={buttonStyles()}
+            disabled={disabled || blocked}
+            aria-busy={running === "test"}
+            onClick={() =>
+              change({
+                kind: "test",
+                deviceId: here.deviceId,
+                subscriptionVersion: here.subscriptionVersion,
+              })
+            }
           >
-            {t("notifications.test")}
-          </PendingLabel>
-        </button>
+            <PendingLabel
+              pending={running === "test"}
+              label={t("notifications.sending")}
+            >
+              {t("notifications.test")}
+            </PendingLabel>
+          </button>
+        )}
         <button
           className={buttonStyles()}
           disabled={disabled}
-          aria-busy={running === "remove-this-device"}
-          onClick={() => removeThisDevice(here.deviceId)}
+          aria-busy={turningOff}
+          onClick={removeId ? () => removeThisDevice(removeId) : releaseOrphan}
         >
           <PendingLabel
-            pending={running === "remove-this-device"}
-            label={t("notifications.turningOff")}
-          >
-            {t("notifications.disable")}
-          </PendingLabel>
-        </button>
-      </div>
-    );
-  else if (orphaned)
-    content = (
-      <div className={buttonRowStyles}>
-        <button
-          className={buttonStyles()}
-          disabled={disabled}
-          aria-busy={running === "release"}
-          onClick={releaseOrphan}
-        >
-          <PendingLabel
-            pending={running === "release"}
+            pending={turningOff}
             label={t("notifications.turningOff")}
           >
             {t("notifications.disable")}
