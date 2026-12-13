@@ -90,7 +90,7 @@ describe("persistent history record boundary", () => {
     const active = {
       ...empty,
       accountId: fence.accountId,
-      accountLabel: "Reader",
+      accountLabel: "👩‍👩‍👧‍👧".repeat(100),
     };
     expect(CacheMetaSchema.safeParse(active).success).toBe(true);
     const { accountEpoch: _accountEpoch, ...unmarked } = active;
@@ -106,6 +106,21 @@ describe("persistent history record boundary", () => {
       CachedSnapshotSchema.safeParse({ ...saved, fence: unmarkedFence })
         .success,
     ).toBe(false);
+  });
+
+  it("keeps full display names in DM labels and bounds oversized labels without dropping messages", () => {
+    const name = "👩‍👩‍👧‍👧".repeat(100);
+    const input = projection([message(1)]);
+    input.labels.owner = `${name}, ${name}`;
+    input.labels.authors = [{ id: authorId, label: name }];
+    const saved = accepted(prepareSnapshot(fence, input, undefined, true, 100));
+    expect(saved.labels).toEqual(input.labels);
+    input.labels.authors = [
+      { id: authorId, label: "A" + "\u0301".repeat(8192) },
+    ];
+    const bounded = accepted(prepareSnapshot(fence, input, saved, false, 101));
+    expect(bounded.labels.authors).toEqual([{ id: authorId, label: "…" }]);
+    expect(bounded.messages).toEqual(input.messages);
   });
 
   it("retains a snapshot author label, then drops both quote and label with its destination tombstone", () => {

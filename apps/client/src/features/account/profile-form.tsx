@@ -1,6 +1,6 @@
 import { useAppForm } from "@/client/ui/forms/use-app-form";
 import { Form } from "@/client/ui/forms/controls";
-import { z } from "zod";
+import { DisplayNameField } from "@/client/features/auth/fields";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { updateProfile } from "@/client/api/account";
@@ -36,7 +36,6 @@ export function ProfileForm() {
     onSubmit: ({ value }) => {
       save.mutate(DisplayNameSchema.parse(value.name));
     },
-    validators: { onChange: z.object({ name: DisplayNameSchema }) },
   });
   const name = useStore(form.store, (state) => state.values.name);
   const parsed = DisplayNameSchema.safeParse(name);
@@ -48,20 +47,14 @@ export function ProfileForm() {
     <Form className={formStyles} form={form}>
       <form.AppField
         name="name"
+        validators={{ onChange: DisplayNameSchema }}
         listeners={{
           onChange: () => {
             if (save.isSuccess) save.reset();
           },
         }}
       >
-        {(field) => (
-          <field.TextField
-            label={t("auth.displayName")}
-            autoComplete="nickname"
-            required
-            maxLength={100}
-          />
-        )}
+        {() => <DisplayNameField />}
       </form.AppField>
       {save.error && (
         <p role="alert" className={noticeStyles({ error: true })}>

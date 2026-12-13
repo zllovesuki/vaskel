@@ -4,7 +4,10 @@ import {
   DraftController,
   type DraftActions,
 } from "@/client/features/drafts/controller";
-import type { DraftRecord } from "@/client/features/drafts/model";
+import {
+  DraftRecordSchema,
+  type DraftRecord,
+} from "@/client/features/drafts/model";
 import { ApiError } from "@/client/api/client";
 import type { UploadTransport } from "@/client/features/files/upload-controller";
 import type { SendMessage } from "@vaskel/contracts/messaging";
@@ -65,6 +68,15 @@ function fixture(
 }
 
 describe("draft-owned authoring", () => {
+  it("accepts a draft addressed to a DM with both participants' full display names", () => {
+    const name = "👩‍👩‍👧‍👧".repeat(100);
+    const draft = record();
+    draft.target.owner.kind = "conversation";
+    draft.target.label = `${name}, ${name}`;
+    draft.text.body = "Still writing";
+    expect(DraftRecordSchema.parse(draft)).toEqual(draft);
+  });
+
   it("persists the exact attempt before HTTP, and settles after its view detaches without clearing another draft", async () => {
     const disk = deferred<boolean>();
     const response = deferred<unknown>();

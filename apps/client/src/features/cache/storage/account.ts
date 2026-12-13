@@ -1,4 +1,5 @@
 import type { AccountPreferences } from "@vaskel/contracts/preferences";
+import { storedLabel } from "../labels";
 import {
   CacheMetaSchema,
   HISTORY_BYTE_LIMIT,
@@ -59,7 +60,7 @@ export async function activateAccount(
     ...meta,
     accountEpoch: changed ? crypto.randomUUID() : meta.accountEpoch,
     accountId: account.accountId,
-    accountLabel: account.label,
+    accountLabel: storedLabel(account.label),
   };
   if (!CacheMetaSchema.safeParse(next).success) return invalid();
   if (changed) {

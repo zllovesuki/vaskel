@@ -16,7 +16,13 @@ test("account forms preserve rejected values, validate matching passwords, and r
   const saveName = page.getByRole("button", { name: "Save name", exact: true });
   await name.fill("   ");
   await expect(saveName).toBeDisabled();
-  await name.fill("  日本語の名前  ");
+  const displayName = "👩‍👩‍👧‍👧".repeat(100);
+  await name.fill(`${displayName}x`);
+  await expect(page.getByRole("alert")).toContainText("1 to 100 characters");
+  await expect(saveName).toBeDisabled();
+  await name.fill(`  ${displayName}  `);
+  await expect(name).toHaveValue(`  ${displayName}  `);
+  await expect(page.getByRole("alert")).toHaveCount(0);
   await saveName.click();
   await expect(page.getByText("Name saved.", { exact: true })).toBeVisible();
   await expect(saveName).toBeDisabled();

@@ -74,9 +74,12 @@ test("invitation credentials and registration identity survive toggling and a fa
 }) => {
   const email = `toggle-${randomUUID()}@browser.invalid`;
   await page.goto(`${app.origin}/invite?token=${await invitation(app)}`);
-  await page
-    .getByLabel("Display name", { exact: true })
-    .fill("Retained member");
+  const name = page.getByLabel("Display name", { exact: true });
+  const displayName = "𠀀".repeat(100);
+  await name.fill(`${displayName}x`);
+  await expect(page.getByRole("alert")).toContainText("1 to 100 characters");
+  await name.fill(displayName);
+  await expect(page.getByRole("alert")).toHaveCount(0);
   await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
   await page.getByLabel(/^Password/).fill(password);
   const submitted: unknown[] = [];
@@ -107,9 +110,7 @@ test("invitation credentials and registration identity survive toggling and a fa
   await page
     .getByRole("button", { name: "Create an account", exact: true })
     .click();
-  await expect(page.getByLabel("Display name", { exact: true })).toHaveValue(
-    "Retained member",
-  );
+  await expect(name).toHaveValue(displayName);
   await page
     .getByRole("button", { name: "Create account", exact: true })
     .click();

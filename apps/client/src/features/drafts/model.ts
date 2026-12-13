@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { StoredLabelSchema } from "@/client/features/cache/labels";
 import {
   OwnerScopeSchema,
   QuoteReferenceSchema,
@@ -18,7 +19,7 @@ import type { OwnerScope } from "@vaskel/contracts/messaging";
 export const DraftTargetSchema = z.strictObject({
   owner: OwnerScopeSchema,
   channelId: z.string().min(1).max(128),
-  label: z.string().max(512),
+  label: StoredLabelSchema,
 });
 export type DraftTarget = z.infer<typeof DraftTargetSchema>;
 export const DraftFenceSchema = AccountFenceSchema.extend({

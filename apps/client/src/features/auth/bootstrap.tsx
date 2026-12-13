@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { DisplayNameSchema } from "@vaskel/contracts/identity";
 import { Form } from "@/client/ui/forms/controls";
 import { AuthFrame, EntryError, EntryNotice, EntrySubmit } from "./frame";
 import {
@@ -92,7 +93,10 @@ export function BootstrapPage() {
               </EntryNotice>
             )}
             <EntryError error={setup.error} />
-            <form.AppField name="displayName">
+            <form.AppField
+              name="displayName"
+              validators={{ onChange: DisplayNameSchema }}
+            >
               {() => <DisplayNameField />}
             </form.AppField>
           </>

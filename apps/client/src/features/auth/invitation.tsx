@@ -8,6 +8,7 @@ import {
   EntrySubmit,
 } from "./frame";
 import { DisplayNameField, EmailField, PasswordField } from "./fields";
+import { DisplayNameSchema } from "@vaskel/contracts/identity";
 import { apiFailure } from "@/client/api/errors";
 import { api } from "@/client/api/contract";
 import { useState } from "react";
@@ -228,7 +229,10 @@ function InvitationCredentials({
     >
       <Form form={form} className={formStyles}>
         {registering && (
-          <form.AppField name="displayName">
+          <form.AppField
+            name="displayName"
+            validators={{ onChange: DisplayNameSchema }}
+          >
             {() => <DisplayNameField />}
           </form.AppField>
         )}

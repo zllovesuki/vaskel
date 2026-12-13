@@ -1,4 +1,5 @@
 import { MESSAGE_BYTE_LIMIT, type Message } from "@vaskel/contracts/messaging";
+import { storedLabel } from "./labels";
 import {
   CachedSnapshotSchema,
   HISTORY_BYTE_LIMIT,
@@ -85,7 +86,10 @@ export function prepareSnapshot(
     previous?.labels.authors.map((author) => [author.id, author]),
   );
   for (const author of projection.labels.authors)
-    authorLabels.set(author.id, author);
+    authorLabels.set(author.id, {
+      ...author,
+      label: storedLabel(author.label),
+    });
   const snapshot: CachedSnapshot = {
     ...projection,
     format: HISTORY_FORMAT,
@@ -94,7 +98,12 @@ export function prepareSnapshot(
     nextBefore: projection.nextBefore,
     savedAt,
     byteLength: 0,
-    labels: { ...projection.labels, authors: [] },
+    labels: {
+      ...projection.labels,
+      owner: storedLabel(projection.labels.owner),
+      channel: storedLabel(projection.labels.channel),
+      authors: [],
+    },
   };
   if (messages.length < ordered.length)
     snapshot.nextBefore = messages[0]?.createdSequence ?? projection.nextBefore;

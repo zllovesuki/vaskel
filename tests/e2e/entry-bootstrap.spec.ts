@@ -9,7 +9,10 @@ test("bootstrap registration clears the password and continues through verificat
 }) => {
   const email = "bootstrap-entry@browser.invalid";
   await page.goto(`${app.origin}/bootstrap`);
-  await page.getByLabel("Display name", { exact: true }).fill("New operator");
+  const name = page.getByLabel("Display name", { exact: true });
+  const displayName = "👩‍👩‍👧‍👧".repeat(100);
+  await name.fill(displayName);
+  await expect(name).toHaveValue(displayName);
   await page.getByRole("textbox", { name: "Email", exact: true }).fill(email);
   await page.getByLabel(/^Password/).fill(password);
   await page

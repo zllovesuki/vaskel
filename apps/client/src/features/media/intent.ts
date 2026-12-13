@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { storedLabel, StoredLabelSchema } from "@/client/features/cache/labels";
 import {
   MediaHandleSchema,
   MediaRoomRefSchema,
@@ -7,7 +8,7 @@ import {
 
 const IntentSchema = z.strictObject({
   room: MediaRoomRefSchema,
-  label: z.string().max(200),
+  label: StoredLabelSchema,
   canModerate: z.boolean(),
   handle: MediaHandleSchema.nullable(),
   pending: PendingMediaCommandSchema.nullable(),
@@ -40,7 +41,11 @@ export class IntentStore {
   }
   write(intent: CallIntent | null) {
     try {
-      if (intent) this.storage.setItem(this.key, JSON.stringify(intent));
+      if (intent)
+        this.storage.setItem(
+          this.key,
+          JSON.stringify({ ...intent, label: storedLabel(intent.label) }),
+        );
       else this.storage.removeItem(this.key);
     } catch {
       /* Calls remain usable when browser storage is disabled. */

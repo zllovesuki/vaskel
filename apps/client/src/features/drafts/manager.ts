@@ -3,6 +3,7 @@ import type {
   AccountFence,
 } from "@/client/features/cache/model";
 import type { OwnerScope } from "@vaskel/contracts/messaging";
+import { storedLabel } from "@/client/features/cache/labels";
 import type { QuoteSelection } from "@/client/features/chat/quote-selection";
 import { uploadTransport } from "@/client/features/files/transport";
 import { DraftController } from "./controller";
@@ -136,7 +137,7 @@ export class DraftManager {
   private blank(target: DraftTarget): DraftRecord {
     return {
       id: crypto.randomUUID(),
-      target,
+      target: { ...target, label: storedLabel(target.label) },
       selectedAt: Date.now(),
       text: { body: "", mentions: [] },
       quote: null,

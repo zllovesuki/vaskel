@@ -130,6 +130,7 @@
   "auth.setupComplete": "This vaskel. already has a host. Sign in to continue.",
   "auth.setupUnavailable": "This vaskel. can’t be set up right now. Check the host setup settings and try again.",
   "auth.displayName": "Display name",
+  "auth.displayNameInvalid": "Enter a display name of 1 to 100 characters.",
   "auth.email": "Email",
   "auth.password": "Password",
   "auth.passwordHint": "At least 12 characters.",

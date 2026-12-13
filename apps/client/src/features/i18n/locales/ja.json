@@ -130,6 +130,7 @@
   "auth.setupComplete": "この vaskel. にはすでに管理人がいます。ログインしてください。",
   "auth.setupUnavailable": "この vaskel. の初期設定を開始できません。管理人用の設定を確認して、もう一度お試しください。",
   "auth.displayName": "表示名",
+  "auth.displayNameInvalid": "表示名は1文字以上100文字以内で入力してください。",
   "auth.email": "メールアドレス",
   "auth.password": "パスワード",
   "auth.passwordHint": "12文字以上。",

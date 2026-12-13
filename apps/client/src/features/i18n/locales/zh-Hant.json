@@ -130,6 +130,7 @@
   "auth.setupComplete": "這個 vaskel. 已有站長，請登入後繼續。",
   "auth.setupUnavailable": "目前無法設定這個 vaskel.，請檢查站長初始設定後再試一次。",
   "auth.displayName": "顯示名稱",
+  "auth.displayNameInvalid": "請輸入 1 到 100 個字元的顯示名稱。",
   "auth.email": "電子郵件",
   "auth.password": "密碼",
   "auth.passwordHint": "至少 12 個字元。",

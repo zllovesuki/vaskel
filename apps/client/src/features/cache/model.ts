@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { StoredLabelSchema } from "./labels";
 import {
   UiLanguageSchema,
   type AccountPreferences,
@@ -18,7 +19,7 @@ export const HISTORY_MESSAGE_LIMIT = 200;
 export const HISTORY_BYTE_LIMIT = 8 * 1_024 * 1_024;
 
 const identifier = z.string().min(1).max(128);
-const label = z.string().min(1).max(256);
+const label = StoredLabelSchema.min(1);
 const position = z.number().int().nonnegative();
 const origin = z
   .string()
