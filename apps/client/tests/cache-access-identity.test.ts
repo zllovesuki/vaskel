@@ -288,7 +288,7 @@ describe("identity freshness deadlines", () => {
   });
 
   it("fresh traffic cannot consume the forced check queued behind a periodic read", async () => {
-    const { access, dependencies, close } = await open();
+    const { access, cache, dependencies, close } = await open();
     const held = deferred<{ status: "authenticated"; user: IdentityProfile }>();
     dependencies.identity.mockReturnValueOnce(held.promise);
     vi.stubGlobal(
@@ -312,6 +312,8 @@ describe("identity freshness deadlines", () => {
       held.resolve({ status: "authenticated", user });
       await forced;
       expect(dependencies.identity).toHaveBeenCalledTimes(3);
+      // In-place identity checks leave the admitted account fence alone.
+      expect(cache.captureAccount).toHaveBeenCalledOnce();
       expect(vi.getTimerCount()).toBe(1);
     } finally {
       close();

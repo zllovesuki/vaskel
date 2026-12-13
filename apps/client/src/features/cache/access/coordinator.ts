@@ -50,7 +50,6 @@ export class AccessCoordinator {
   private sessionCheck: Promise<void> | null = null;
   private queuedCheck: Promise<void> | null = null;
   private capturedAccount: AccountCapture | null = null;
-  private cacheDisabled = false;
   private cacheReadRevision = 0;
   private ownerEpochs = new Map<string, number>();
   private deadlineTimer: ReturnType<typeof setTimeout> | null = null;
@@ -87,7 +86,6 @@ export class AccessCoordinator {
     );
   }
   private unavailableCache() {
-    this.cacheDisabled = true;
     this.update({
       cacheAvailable: false,
       cachedAccount: null,
@@ -187,9 +185,6 @@ export class AccessCoordinator {
     const attempt = this.state.attempt;
     const controller = new AbortController();
     try {
-      const capture = await this.dependencies.cache.captureAccount();
-      if (!this.current(lifetime, attempt)) return;
-      if (capture.kind === "unavailable") this.unavailableCache();
       const startedAt = Date.now();
       const foregroundStarted = this.foregroundTime(startedAt);
       const identity = await this.dependencies.identity(controller.signal);
@@ -327,7 +322,7 @@ export class AccessCoordinator {
         return;
       }
       let accountFence: AccountFence | null = null;
-      if (capture.kind === "ok" && !this.cacheDisabled) {
+      if (capture.kind === "ok" && this.state.cacheAvailable) {
         const activated = await this.dependencies.cache.activateAccount(
           capture.value,
           {
@@ -395,7 +390,7 @@ export class AccessCoordinator {
   private rememberPreferences() {
     const fence = this.state.accountFence;
     const preferences = this.state.user?.preferences;
-    if (!fence || !preferences?.language || this.cacheDisabled) return;
+    if (!fence || !preferences?.language || !this.state.cacheAvailable) return;
     const lifetime = this.lifetime;
     void this.dependencies.cache
       .saveDisplayLanguage(fence, preferences)
@@ -431,7 +426,7 @@ export class AccessCoordinator {
     if (!this.state.user) void this.readCached();
   };
   private async readCached() {
-    if (this.cacheDisabled) return;
+    if (!this.state.cacheAvailable) return;
     const lifetime = this.lifetime;
     const attempt = this.state.attempt;
     const revision = this.cacheReadRevision;
@@ -726,7 +721,7 @@ export class AccessCoordinator {
   };
   recheck = async () => {
     const fence = this.state.accountFence ?? this.state.cachedAccount?.fence;
-    if (!fence || this.cacheDisabled) return;
+    if (!fence || !this.state.cacheAvailable) return;
     const lifetime = this.lifetime;
     const result = await this.dependencies.cache.recheck(fence);
     if (!this.current(lifetime)) return;

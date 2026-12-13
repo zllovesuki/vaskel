@@ -1,15 +1,13 @@
 import type { OwnerScope } from "@vaskel/contracts/messaging";
-import {
-  HISTORY_BYTE_LIMIT,
-  HISTORY_CHANNEL_LIMIT,
-  type AccountCapture,
-  type AccountFence,
-  type CacheInvalidation,
-  type CacheResult,
-  type CachedSnapshot,
-  type HistoryFence,
-  type HistoryProjection,
-  type ScopeCapture,
+import type {
+  AccountCapture,
+  AccountFence,
+  CacheInvalidation,
+  CacheResult,
+  CachedSnapshot,
+  HistoryFence,
+  HistoryProjection,
+  ScopeCapture,
 } from "@/client/features/cache/model";
 import { prepareSnapshot } from "@/client/features/cache/records";
 import {
@@ -19,18 +17,13 @@ import {
   equalKey,
   scopeKey,
   snapshotKey,
-  StorageFailure,
   metaRecord,
   scopeRecord,
   accountMatches,
   scopeMatches,
 } from "./database";
-import {
-  deleteOwnerSnapshots,
-  snapshotRecord,
-  snapshotMetadata,
-} from "./queries";
-import { boundPendingScopes, payloadBytes, applyBounds } from "./retention";
+import { deleteOwnerSnapshots, snapshotRecord } from "./queries";
+import { boundPendingScopes, applyBounds } from "./retention";
 
 export async function captureScope(
   origin: string,
@@ -126,29 +119,6 @@ export async function save(
   return retained.some((row) => equalKey(row.key, key))
     ? result
     : { kind: "miss" };
-}
-
-export async function readSnapshot(
-  origin: string,
-  tx: CacheTransaction,
-  fence: HistoryFence,
-  channelId: string,
-): Promise<CacheResult<CachedSnapshot>> {
-  const meta = metaRecord(await tx.meta.get("current"));
-  if (!accountMatches(meta, fence, origin)) return stale();
-  const scope = scopeRecord(await tx.scopes.get(scopeKey(fence, fence.owner)));
-  if (!scopeMatches(scope, fence) || !scope.eligible) return stale();
-  const metadata = await snapshotMetadata(tx, meta);
-  if (
-    metadata.length > HISTORY_CHANNEL_LIMIT ||
-    (await payloadBytes(origin, tx, meta, metadata)) > HISTORY_BYTE_LIMIT
-  )
-    throw new StorageFailure("corrupt");
-  const key = snapshotKey(fence, channelId);
-  const value = await tx.snapshots.get(key);
-  return value === undefined
-    ? { kind: "miss" }
-    : ok(snapshotRecord(origin, value, key, meta, scope));
 }
 
 export async function recheck(

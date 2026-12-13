@@ -76,7 +76,6 @@ function fixture() {
     authorizeScope: vi.fn(async () => ({ kind: "miss" as const })),
     save: vi.fn(async () => ({ kind: "miss" as const })),
     readAccount: vi.fn(async () => ({ kind: "miss" as const })),
-    readSnapshot: vi.fn(async () => ({ kind: "miss" as const })),
     recheck: vi.fn(async () => ok(undefined)),
     invalidateAccount: vi.fn(async () => {
       capture = {

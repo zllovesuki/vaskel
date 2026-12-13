@@ -301,15 +301,6 @@ class BrowserHistoryCache implements HistoryCache {
     return this.run((tx) => accountOperations.readAccount(this.origin, tx));
   }
 
-  readSnapshot(
-    fence: HistoryFence,
-    channelId: string,
-  ): Promise<CacheResult<CachedSnapshot>> {
-    return this.run((tx) =>
-      historyOperations.readSnapshot(this.origin, tx, fence, channelId),
-    );
-  }
-
   recheck(
     fence: AccountCapture | ScopeCapture,
   ): Promise<CacheResult<undefined>> {

@@ -241,10 +241,6 @@ export interface HistoryCache {
     options: { replace: boolean },
   ): Promise<CacheResult<CachedSnapshot>>;
   readAccount(): Promise<CacheResult<CachedAccount>>;
-  readSnapshot(
-    fence: HistoryFence,
-    channelId: string,
-  ): Promise<CacheResult<CachedSnapshot>>;
   recheck(
     fence: AccountCapture | ScopeCapture,
   ): Promise<CacheResult<undefined>>;
