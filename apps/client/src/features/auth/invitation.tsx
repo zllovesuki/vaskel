@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
+  buttonStyles,
   formStyles,
   textButtonStyles,
 } from "@vaskel/ui/components/control-styles";
@@ -39,11 +40,7 @@ export function InvitationPage() {
       try {
         return await api.inspectInvite({ body: { token } }, { signal: signal });
       } catch (error) {
-        if (
-          user &&
-          apiFailure(error) &&
-          apiFailure(error)?.code === "not_found"
-        )
+        if (user && apiFailure(error)?.code === "not_found")
           forgetInvitation(token);
         throw error;
       }
@@ -60,21 +57,39 @@ export function InvitationPage() {
         <EntryExit />
       </AuthFrame>
     );
-  if (invitation.error)
+  if (invitation.error) {
+    const code = apiFailure(invitation.error)?.code;
+    const invalid = code === "not_found" || code === "invalid_input";
+    const detail = text(errorMessage(invitation.error));
     return (
       <AuthFrame
-        title={t("auth.inviteUnusable")}
-        description={`${text(errorMessage(invitation.error))} ${t("auth.inviteRecovery")}`}
+        title={t(invalid ? "auth.inviteUnusable" : "auth.inviteCheckFailed")}
+        description={invalid ? `${detail} ${t("auth.inviteRecovery")}` : detail}
         descriptionRole="alert"
       >
+        {!invalid && (
+          <button
+            className={buttonStyles({ variant: "primary" })}
+            disabled={invitation.isFetching}
+            onClick={() => void invitation.refetch()}
+          >
+            {t("common.tryAgain")}
+          </button>
+        )}
         <EntryExit />
       </AuthFrame>
     );
+  }
   return user ? (
     <JoinInvitation token={token} invitation={invitation.data} />
   ) : (
     <InvitationCredentials token={token} invitation={invitation.data} />
   );
+}
+
+function joinRefused(error: unknown) {
+  const code = apiFailure(error)?.code;
+  return code === "not_found" || code === "forbidden";
 }
 
 function JoinInvitation({
@@ -102,8 +117,18 @@ function JoinInvitation({
         search: {},
       });
     },
+    onError: (error) => {
+      if (joinRefused(error)) forgetInvitation(token);
+    },
   });
   const form = useAppForm({ defaultValues: {}, onSubmit: () => join.mutate() });
+  if (joinRefused(join.error))
+    return (
+      <AuthFrame title={t("auth.inviteUnusable")} focusKey="refused">
+        <EntryError error={join.error} />
+        <EntryExit />
+      </AuthFrame>
+    );
   return (
     <AuthFrame
       title={t("auth.joinServer")}

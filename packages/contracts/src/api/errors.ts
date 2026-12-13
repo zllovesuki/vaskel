@@ -38,6 +38,7 @@ export const apiErrors = {
   INVALID_INPUT: domain("invalid_input", 400),
   UNAUTHENTICATED: { status: 401 },
   FORBIDDEN: { status: 403 },
+  DELETE_FORBIDDEN: { status: 403 },
   NOT_FOUND: { status: 404 },
   CAPACITY: domain("capacity", 429),
   STORAGE_CAPACITY: domain("storage_capacity", 429),

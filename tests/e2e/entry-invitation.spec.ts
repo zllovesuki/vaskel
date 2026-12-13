@@ -1,8 +1,72 @@
 import { randomUUID } from "node:crypto";
-import { InviteRegistrationSchema } from "@vaskel/contracts/directory";
-import { test, expect, password } from "@tests/e2e/fixtures";
+import {
+  InviteRegistrationSchema,
+  ResourceCreatedSchema,
+} from "@vaskel/contracts/directory";
+import { test, expect, password, roomPath } from "@tests/e2e/fixtures";
+import { apiErrorResponse, savedHistory } from "@tests/e2e/helpers";
 import { invitation, fitsPhone } from "@tests/e2e/entry-fixture";
 import { hold } from "./workspace-fixture";
+
+test("a temporary inspection failure retries the same invitation", async ({
+  app,
+  page,
+}) => {
+  const url = `${app.origin}/invite?token=${await invitation(app)}`;
+  await page.route(
+    "**/api/invites/inspect",
+    (route) =>
+      route.fulfill(apiErrorResponse("CAPACITY", { kind: "capacity" })),
+    { times: 1 },
+  );
+  await page.goto(url);
+  await expect(
+    page.getByRole("heading", { name: "Couldn’t check this invitation" }),
+  ).toBeVisible();
+  await expect(page.getByRole("alert")).not.toContainText("new link");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText(/invited to Browser Circle/)).toBeVisible();
+  await expect(page).toHaveURL(url);
+});
+
+test("revocation between inspection and Join preserves the signed-in account and other drafts", async ({
+  app,
+  page,
+}) => {
+  const created = ResourceCreatedSchema.parse(
+    (
+      await app.request(app.owner, "/api/servers", {
+        commandId: randomUUID(),
+        name: "Another circle",
+      })
+    ).result,
+  );
+  if (created.kind !== "created") throw new Error(created.kind);
+  const serverId = created.owner.id;
+  const token = await invitation(app, serverId);
+  await app.open(page, app.member, roomPath(app.circle));
+  const draft = "Keep my draft in the first circle";
+  const composer = page.getByRole("textbox", { name: /^Message / });
+  await composer.fill(draft);
+  await expect.poll(() => savedHistory(page, "drafts")).toContain(draft);
+
+  await page.goto(`${app.origin}/invite?token=${token}`);
+  const join = page.getByRole("button", {
+    name: "Join Another circle",
+    exact: true,
+  });
+  await expect(join).toBeEnabled();
+  await app.request(app.owner, `/api/servers/${serverId}/revoke-invite`, {
+    token,
+  });
+  await join.click();
+  await expect(page.getByRole("alert")).toContainText("no longer available");
+  await expect(
+    page.getByRole("link", { name: "Return to vaskel." }),
+  ).toBeVisible();
+  await page.goto(`${app.origin}${roomPath(app.circle)}`);
+  await expect(composer).toHaveValue(draft);
+});
 
 test("invitation credentials and registration identity survive toggling and a failed submission", async ({
   app,

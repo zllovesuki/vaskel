@@ -17,9 +17,11 @@ export const PeopleQuerySchema = z.object({
     .optional(),
   query: z.string().trim().max(80).default(""),
 });
-const creation = account.errors(
-  errorsFor("COMMAND_CONFLICT", "STORAGE_CAPACITY", "INSTANCE_CAPACITY"),
-);
+const creation = account
+  .errors(
+    errorsFor("COMMAND_CONFLICT", "STORAGE_CAPACITY", "INSTANCE_CAPACITY"),
+  )
+  .meta({ authority: "capability" });
 export const directoryApiContract = {
   directory: account
     .route({ method: "GET", path: "/directory", inputStructure: "detailed" })

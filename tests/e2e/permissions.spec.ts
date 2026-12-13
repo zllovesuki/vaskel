@@ -9,7 +9,7 @@ import {
   apiPath,
   type Room,
 } from "@tests/e2e/fixtures";
-import { deferred, fulfillHeld } from "@tests/e2e/helpers";
+import { deferred, fulfillHeld, savedHistory } from "@tests/e2e/helpers";
 
 test("invitation controls follow live member capabilities on chat and People", async ({
   app,
@@ -95,6 +95,54 @@ test("moderator Delete follows current authority while Edit remains author-only"
   } finally {
     await app.role("member");
   }
+});
+
+test("losing moderation during Delete preserves room access and a sibling room's draft", async ({
+  app,
+  page,
+}) => {
+  const room = await app.room("Moderation");
+  const message = await app.send(app.owner, room, "Still readable");
+  await app.role("moderator");
+  await app.open(page, app.member, roomPath(app.circle));
+  const composer = page.getByRole("textbox", { name: /^Message / });
+  const draft = "Keep this unfinished message";
+  await composer.fill(draft);
+  await page.getByLabel("Attach files", { exact: true }).setInputFiles({
+    name: "draft.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("draft contents"),
+  });
+  await expect(
+    page.getByRole("list", { name: "Files to send" }).getByRole("status"),
+  ).toHaveText(/ · Ready$/);
+  await expect.poll(() => savedHistory(page, "drafts")).toContain(draft);
+  await page.locator(`a[href="${roomPath(room)}"]`).click();
+
+  // Demote after confirmation, before the owner receives the real request.
+  await page.route(`**${apiPath(room)}/delete`, async (route) => {
+    await app.role("member");
+    await route.continue();
+  });
+  const row = page.getByRole("article").filter({ hasText: message.body! });
+  await row.hover();
+  await row.getByRole("button", { name: "More", exact: true }).click();
+  await page
+    .getByRole("menuitem", { name: "Delete message", exact: true })
+    .click();
+  const confirm = row.getByRole("button", {
+    name: "Delete message",
+    exact: true,
+  });
+  await confirm.click();
+  await expect(row.getByRole("alert")).toHaveText(
+    "You do not have permission to do that.",
+  );
+  await expect(confirm).toHaveCount(0);
+  await expect(composer).toBeEnabled();
+  await page.goto(`${app.origin}${roomPath(app.circle)}`);
+  await expect(composer).toHaveValue(draft);
+  await expect(page.getByText("draft.txt", { exact: true })).toBeVisible();
 });
 
 test("ownership transfer keeps the former owner signed in through the administration denial", async ({

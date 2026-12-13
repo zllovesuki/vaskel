@@ -43,6 +43,7 @@ export class AccessCoordinator {
     error: null,
   };
   private listeners = new Set<() => void>();
+  private denialListeners = new Set<(owner: OwnerScope) => void>();
   private active = false;
   private lifetime = 0;
   private identityRequest: AbortController | null = null;
@@ -65,6 +66,12 @@ export class AccessCoordinator {
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  };
+  subscribeOwnerDenials = (listener: (owner: OwnerScope) => void) => {
+    this.denialListeners.add(listener);
+    return () => {
+      this.denialListeners.delete(listener);
+    };
   };
   private update(update: Partial<AccessState>) {
     this.state = { ...this.state, ...update };
@@ -553,6 +560,9 @@ export class AccessCoordinator {
       deniedOwners: [...new Set([...this.state.deniedOwners, key])],
       cachedAccount: this.withoutCachedOwner(owner),
     });
+    // Only a fresh denial retires work. Another tab can regain access while
+    // this tab still displays the earlier denial.
+    for (const listener of this.denialListeners) listener(owner);
     this.dependencies.invalidateOwner(
       owner,
       this.state.user?.userId ?? null,

@@ -1,6 +1,6 @@
 import { identityErrors, messagingErrors, errorsFor } from "./errors";
 import { z } from "zod";
-import { operation, account } from "./base";
+import { operation, capability } from "./base";
 import { outcome, identityResult } from "./outcome";
 import {
   AdministrationOutcomeSchema,
@@ -33,8 +33,7 @@ export const invitationApiContract = {
     })
     .input(z.object({ body: InviteRegistrationSchema }))
     .output(identityResult(InviteRegistrationResponseSchema, "registered")),
-  joinInvite: account
-    .errors(messagingErrors)
+  joinInvite: capability
     .route({
       method: "POST",
       path: "/invites/join",

@@ -11,6 +11,7 @@ export type Access = AccessSnapshot &
     | "signOutFailed"
     | "removeCached"
     | "ownerDenied"
+    | "subscribeOwnerDenials"
     | "ownerReady"
     | "ownerToken"
     | "accountToken"

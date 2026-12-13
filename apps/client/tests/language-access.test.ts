@@ -120,6 +120,7 @@ function renderLanguage(access: Coordinator) {
     signOutFailed: access.signOutFailed,
     removeCached: access.removeCached,
     ownerDenied: access.ownerDenied,
+    subscribeOwnerDenials: access.subscribeOwnerDenials,
     ownerReady: access.ownerReady,
     ownerToken: access.ownerToken,
     accountToken: access.accountToken,

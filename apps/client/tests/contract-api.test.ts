@@ -128,12 +128,23 @@ describe("contract client and existing browser acceptance", () => {
       const end = transport.installRequestAccess(access.transport);
       vi.stubGlobal("fetch", async () => new Response("denied", { status }));
       try {
-        await expect(
-          api.administration({ params: { id: owner.id } }),
-        ).rejects.toMatchObject({
-          code: status === 403 ? "FORBIDDEN" : "NOT_FOUND",
-          status,
-        });
+        for (const request of [
+          () => api.administration({ params: { id: owner.id } }),
+          () =>
+            api.joinInvite({
+              body: { token: `${owner.id}.${"a".repeat(64)}` },
+            }),
+          () =>
+            api.createServer({
+              body: { commandId: crypto.randomUUID(), name: "Friends" },
+            }),
+          () =>
+            api.createConversation({ body: { userId: crypto.randomUUID() } }),
+        ])
+          await expect(request()).rejects.toMatchObject({
+            code: status === 403 ? "FORBIDDEN" : "NOT_FOUND",
+            status,
+          });
         expect(access.getSnapshot()).toBe(current);
         expect(dependencies.closeAccount).not.toHaveBeenCalled();
         expect(dependencies.invalidateOwner).not.toHaveBeenCalled();

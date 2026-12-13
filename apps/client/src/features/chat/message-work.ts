@@ -164,16 +164,23 @@ export class MessageWork {
         this.publish(facts.id, { ...this.get(facts.id), operation: null });
     } catch (failure) {
       if (!this.active) return;
+      const error = apiFailure(failure);
+      if (error?.code === "delete_forbidden") {
+        this.publish(facts.id, {
+          operation: null,
+          error: message("api.forbidden"),
+        });
+        return;
+      }
       const definite =
-        apiFailure(failure) &&
-        apiFailure(failure)?.failure === "http" &&
+        error?.failure === "http" &&
         [
           "stale_version",
           "message_unavailable",
           "invalid_input",
           "command_expired",
           "command_conflict",
-        ].includes(apiFailure(failure)?.code ?? "");
+        ].includes(error.code);
       const { command: _command, phase: _phase, ...intent } = attempt;
       this.publish(facts.id, {
         operation: definite

@@ -85,10 +85,14 @@ success results and typed errors. Preserve recovery payloads for replay resets,
 media recovery/restrictions, missing messages, blocking and unavailable originals.
 A shared fallback retains HTTP denial facts when a response is unreadable.
 
-Request scope comes from the operation declaration. Owner-scoped 403/404 retires
-that owner's data; a missing individual message remains local. Administrative
-and media 403/404 describe the requested capability or call, including when the
-body is unreadable. On private operations and session checks, a 401 ends the
+Request scope comes from the operation declaration. An owner-scoped 403 or
+404 retires that owner's data. A missing individual message stays local.
+Losing moderation rights can leave a room readable, so a validated
+`DELETE_FORBIDDEN` preserves history and drafts. Refusals to join or create
+a circle, start a DM, administer a resource or control a call stay local to
+the action, even if the 403 or 404 body is unreadable.
+
+On private operations and session checks, a 401 ends the
 session, except that a validated wrong current password on account self-service
 remains an inline form failure. Public entry operations and explicit cleanup
 have their own admission/lifetime scopes.

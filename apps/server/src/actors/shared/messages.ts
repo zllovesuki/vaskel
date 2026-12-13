@@ -187,13 +187,14 @@ export async function mutateMessage(
               ? "message_unavailable"
               : "not_found",
         };
-      const canModerate =
-        operation === "delete" &&
-        state.owner_kind === "server" &&
-        (authorized.member.role === "owner" ||
-          authorized.member.role === "moderator");
-      if (existing.author_id !== principal.userId && !canModerate)
-        return { kind: "forbidden" };
+      if (existing.author_id !== principal.userId) {
+        if (operation !== "delete" || state.owner_kind !== "server")
+          return { kind: "forbidden" };
+        // Losing moderation privileges leaves the member's room access intact.
+        const { role } = authorized.member;
+        if (role !== "owner" && role !== "moderator")
+          return { kind: "delete_forbidden" };
+      }
       if (existing.version !== command.expectedVersion)
         return { kind: "stale_version", currentVersion: existing.version };
       if (existing.deleted_at !== null)

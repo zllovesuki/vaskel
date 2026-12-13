@@ -151,6 +151,7 @@
   "auth.tagline": "招待制の、会話と通話のための場所。",
   "auth.onVaskel": "vaskel. で運営",
   "auth.inviteUnusable": "この招待を開けません",
+  "auth.inviteCheckFailed": "招待を確認できませんでした",
   "auth.checkEmail": "メールを確認してください",
   "auth.checkEmailToJoin": "{email} に認証リンクを送りました。認証が済んだら、ここでログインして {name} に参加してください。",
   "auth.checkEmailToSetUp": "{email} に認証リンクを送りました。認証が済んだら、ここで新しいアカウントにログインしてください。",

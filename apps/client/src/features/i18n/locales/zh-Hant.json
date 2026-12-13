@@ -151,6 +151,7 @@
   "auth.tagline": "僅限受邀加入的聊天與通話空間。",
   "auth.onVaskel": "由 vaskel. 驅動",
   "auth.inviteUnusable": "無法開啟這個邀請",
+  "auth.inviteCheckFailed": "無法檢查邀請",
   "auth.checkEmail": "查看你的電子郵件",
   "auth.checkEmailToJoin": "驗證連結已寄到 {email}。完成驗證後，在這裡登入即可加入 {name}。",
   "auth.checkEmailToSetUp": "驗證連結已寄到 {email}。完成驗證後，在這裡登入新帳號。",

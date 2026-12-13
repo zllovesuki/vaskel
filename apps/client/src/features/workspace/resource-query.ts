@@ -4,6 +4,7 @@ import { type OwnerScope } from "@vaskel/contracts/messaging";
 import {
   ApiError,
   apiFailure,
+  isCancellation,
   resourceDirectoryKey,
 } from "@/client/api/client";
 import { useDisplayNames } from "@/client/api/people";
@@ -36,7 +37,10 @@ export function resourceOptions(userId: string, owner: OwnerScope) {
     staleTime: 15_000,
     refetchOnWindowFocus: true,
     networkMode: "always",
-    retry: false,
+    // A second tab can retire this owner's history while the route is opening.
+    // Query cancels its own abandoned reads. Retry a still-observed stale read once.
+    retry: (failures, error) => failures === 0 && isCancellation(error),
+    retryDelay: 0,
   });
 }
 

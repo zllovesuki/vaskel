@@ -151,6 +151,7 @@
   "auth.tagline": "An invite-only space for conversations and calls.",
   "auth.onVaskel": "on vaskel.",
   "auth.inviteUnusable": "This invitation can’t be opened",
+  "auth.inviteCheckFailed": "Couldn’t check this invitation",
   "auth.checkEmail": "Check your email",
   "auth.checkEmailToJoin": "A verification link is on its way to {email}. After you verify, sign in here to join {name}.",
   "auth.checkEmailToSetUp": "A verification link is on its way to {email}. After you verify, sign in here with your new account.",

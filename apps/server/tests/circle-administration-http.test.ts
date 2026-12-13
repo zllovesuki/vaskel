@@ -231,8 +231,10 @@ describe("circle administration HTTP and native transaction boundaries", () => {
       `${first.path}/delete`,
       deleteCommand,
     );
-    expect(before.status).toBe(403);
-    await before.text();
+    expect(await readHttpFailure(before)).toMatchObject({
+      code: "DELETE_FORBIDDEN",
+      status: 403,
+    });
     const promoted = await changed(operator, first.owner.id, "set-role", {
       userId: alice.registered.userId,
       role: "moderator",
@@ -397,6 +399,12 @@ describe("circle administration HTTP and native transaction boundaries", () => {
       expectedVersion: version,
     });
     expect(
+      await decodeApplicationResponse(
+        await alice.member.request(`${first.path}/delete`, deleteCommand),
+        MessagingOutcomeSchema,
+      ),
+    ).toEqual(deleted);
+    expect(
       await readHttpFailure(
         await alice.member.request(`${first.path}/delete`, {
           ...deleteCommand,
@@ -404,7 +412,7 @@ describe("circle administration HTTP and native transaction boundaries", () => {
           messageId: next.messageId,
         }),
       ),
-    ).toMatchObject({ code: "FORBIDDEN" });
+    ).toMatchObject({ code: "DELETE_FORBIDDEN", status: 403 });
     // Owners have the same readable-message deletion power, not author editing.
     const authored = await send(alice.member, first.path, first.channelId);
     expect(

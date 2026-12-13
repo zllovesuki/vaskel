@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { resource } from "./base";
+import { errorsFor } from "./errors";
 import { outcome } from "./outcome";
 import {
   AroundRequestSchema,
@@ -96,6 +97,7 @@ export const messageApiContract = {
     .input(z.object({ params: OwnerScopeSchema, body: EditMessageSchema }))
     .output(outcome(MessagingOutcomeSchema, "accepted")),
   deleteMessage: resource
+    .errors(errorsFor("DELETE_FORBIDDEN"))
     .route({
       method: "POST",
       path: "/resources/{kind}/{id}/delete",

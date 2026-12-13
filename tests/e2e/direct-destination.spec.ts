@@ -11,11 +11,49 @@ import {
   apiPath,
   type Room,
 } from "@tests/e2e/fixtures";
-import { apiErrorResponse, deferred, fulfillHeld } from "@tests/e2e/helpers";
+import {
+  apiErrorResponse,
+  deferred,
+  fulfillHeld,
+  savedHistory,
+} from "@tests/e2e/helpers";
 import { coldContext, hold, announcement } from "./workspace-fixture";
 
 const unavailable = "This conversation isn’t available";
 const desktop = { width: 1280, height: 900 };
+
+test("a cross-tab history invalidation during the first metadata read still opens the room", async ({
+  app,
+  page,
+  context,
+}) => {
+  const room = app.circle;
+  const path = roomPath(room);
+  const text = "Removed while the other tab opens";
+  const removed = await app.send(app.owner, room, text);
+  await app.open(page, app.member, path);
+  await expect.poll(() => savedHistory(page)).toContain(text);
+
+  const other = await context.newPage();
+  const ticket = await hold(other, "**/api/account/events/ticket");
+  const metadata = await hold(other, `**${apiPath(room)}`);
+  try {
+    await other.goto(`${app.origin}${path}`);
+    await metadata.reached;
+    // The first tab retires history and broadcasts while the second is opening.
+    await app.remove(app.owner, room, removed);
+    await expect.poll(() => savedHistory(page)).not.toContain(text);
+    await expect(page.getByText(text, { exact: true })).toHaveCount(0);
+    metadata.release();
+    await expect(
+      other.getByRole("textbox", { name: /^Message / }),
+    ).toBeEnabled();
+    await expect(other.getByText(text, { exact: true })).toHaveCount(0);
+  } finally {
+    metadata.release();
+    ticket.release();
+  }
+});
 
 test("a cold destination beyond the first real directory page opens without scanning continuations", async ({
   app,

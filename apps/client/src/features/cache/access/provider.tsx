@@ -112,6 +112,7 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         signOutFailed: coordinator.signOutFailed,
         removeCached: coordinator.removeCached,
         ownerDenied: coordinator.ownerDenied,
+        subscribeOwnerDenials: coordinator.subscribeOwnerDenials,
         ownerReady: coordinator.ownerReady,
         ownerToken: coordinator.ownerToken,
         accountToken: coordinator.accountToken,

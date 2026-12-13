@@ -1,6 +1,8 @@
 import { deferred } from "@tests/shared/deferred";
 import type { Dialog } from "@playwright/test";
+import { DirectoryOutcomeSchema } from "@vaskel/contracts/resources";
 import { test, expect, roomPath, apiPath } from "@tests/e2e/fixtures";
+import { invitation } from "@tests/e2e/entry-fixture";
 import { apiErrorResponse, savedHistory } from "@tests/e2e/helpers";
 import {
   acceptShellUpdate,
@@ -340,6 +342,51 @@ test("two tabs keep independent drafts and a manually cleared draft cannot be re
   } finally {
     await other.close();
   }
+});
+
+test("an older tab going offline preserves the draft saved after rejoining a circle", async ({
+  app,
+  page,
+  context,
+}) => {
+  const circle = app.circle;
+  const directory = DirectoryOutcomeSchema.parse(
+    (await app.request(app.owner, apiPath(circle))).result,
+  );
+  if (directory.kind !== "directory") throw new Error(directory.kind);
+  await app.request(
+    app.owner,
+    `/api/servers/${circle.owner.id}/remove-member`,
+    {
+      userId: app.member.profile.userId,
+      expectedVersion: directory.version,
+    },
+  );
+  const denial = page.waitForResponse(`**${apiPath(circle)}`);
+  await app.open(page, app.member, roomPath(circle));
+  expect((await denial).status()).toBe(403);
+  await expect(
+    page.getByRole("heading", { name: "This conversation isn’t available" }),
+  ).toBeVisible();
+  // Stay in this document so the earlier denial remains in its access state.
+  await page.locator(`a[href="${roomPath(app.dm)}"]`).click();
+  await expect(page.getByRole("textbox", { name: /^Message / })).toBeEnabled();
+
+  const other = await context.newPage();
+  await other.goto(`${app.origin}/invite?token=${await invitation(app)}`);
+  await other.getByRole("button", { name: "Join Browser Circle" }).click();
+  await expect(other).toHaveURL(`${app.origin}${roomPath(circle)}`);
+  const composer = other.getByRole("textbox", { name: /^Message / });
+  const text = "Written after rejoining";
+  await composer.fill(text);
+  await expect.poll(() => savedHistory(other, "drafts")).toContain(text);
+
+  await context.setOffline(true);
+  await expect(
+    page.getByRole("button", { name: "Reconnect", exact: true }),
+  ).toBeVisible();
+  expect(await savedHistory(other, "drafts")).toContain(text);
+  await expect(composer).toHaveValue(text);
 });
 
 test("a current owner denial retires saved drafts and files without a late save resurrecting them", async ({

@@ -243,6 +243,7 @@ export const MessagingFailureSchema = z.union([
   z.strictObject({ kind: z.literal("invalid_input") }),
   z.strictObject({ kind: z.literal("unauthenticated") }),
   z.strictObject({ kind: z.literal("forbidden") }),
+  z.strictObject({ kind: z.literal("delete_forbidden") }),
   z.strictObject({ kind: z.literal("dm_blocked") }),
   z.strictObject({ kind: z.literal("not_found") }),
   z.strictObject({ kind: z.literal("source_unavailable") }),

@@ -4,14 +4,16 @@ import { InviteRegistrationResponseSchema } from "@vaskel/contracts/directory";
 import { AdministrationOutcomeSchema } from "@vaskel/contracts/administration";
 import { expect, password, type BrowserApplication } from "@tests/e2e/fixtures";
 
-export async function invitation(app: BrowserApplication) {
+export async function invitation(
+  app: BrowserApplication,
+  serverId = app.circle.owner.id,
+) {
   const created = AdministrationOutcomeSchema.parse(
     (
-      await app.request(
-        app.owner,
-        `/api/servers/${app.circle.owner.id}/invites`,
-        { expiresAt: Date.now() + 3_600_000, maxUses: 1 },
-      )
+      await app.request(app.owner, `/api/servers/${serverId}/invites`, {
+        expiresAt: Date.now() + 3_600_000,
+        maxUses: 1,
+      })
     ).result,
   );
   if (created.kind !== "invite_created")

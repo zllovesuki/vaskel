@@ -12,6 +12,8 @@ export function localFailure(scope: RequestScope, error: ApiError) {
   )
     return true;
   if (scope.authority === "message" && error.status === 404) return true;
+  if (scope.authority === "resource" && error.code === "delete_forbidden")
+    return true;
   return (
     ["capability", "media"].includes(scope.authority) &&
     (error.status === 403 || error.status === 404)

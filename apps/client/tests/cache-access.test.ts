@@ -38,6 +38,8 @@ describe("timeline HTTP denial ownership", () => {
       await import("@/client/features/chat/mutation-failure");
     const { access, cache, dependencies } = fixture();
     await authenticated(access);
+    const retireDrafts = vi.fn();
+    const unsubscribe = access.subscribeOwnerDenials(retireDrafts);
     dependencies.invalidateCrossSearch.mockClear();
     const client = new QueryClient({
       defaultOptions: {
@@ -107,6 +109,7 @@ describe("timeline HTTP denial ownership", () => {
       expect(access.getSnapshot().crossSearchEpoch).toBe(searchEpoch);
       expect(dependencies.invalidateCrossSearch).toHaveBeenCalledOnce();
       expect(dependencies.invalidateOwner).toHaveBeenCalledOnce();
+      expect(retireDrafts).toHaveBeenCalledExactlyOnceWith(owner);
       expect(cache.captureScope).toHaveBeenCalledOnce();
       expect(
         vi
@@ -135,12 +138,15 @@ describe("timeline HTTP denial ownership", () => {
       );
       expect(dependencies.invalidateOwner).toHaveBeenCalledTimes(2);
       expect(cache.invalidateOwner).toHaveBeenCalledTimes(2);
+      expect(retireDrafts).toHaveBeenCalledTimes(2);
       // A socket access change never passed through transport and must purge.
       await access.ownerDenied(owner, socketDenial());
       expect(dependencies.invalidateOwner).toHaveBeenCalledTimes(3);
       expect(cache.invalidateOwner).toHaveBeenCalledTimes(3);
+      expect(retireDrafts).toHaveBeenCalledTimes(3);
       expect(access.getSnapshot().crossSearchEpoch).toBe(searchEpoch);
     } finally {
+      unsubscribe();
       removeAccess();
       access.stop();
       client.clear();

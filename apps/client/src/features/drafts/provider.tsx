@@ -7,19 +7,16 @@ import { DraftContext } from "./context";
 
 export function DraftProvider({ children }: { children: ReactNode }) {
   const user = useUser();
-  const access = useAccess();
+  const { accountFence, canUseNetwork, subscribeOwnerDenials } = useAccess();
   const [manager] = useState(() => new DraftManager(user.userId, draftStorage));
   useLayoutEffect(() => {
-    manager.setAccess(access.accountFence, access.canUseNetwork);
-    for (const key of access.deniedOwners) {
-      const separator = key.indexOf(":");
-      const kind = key.slice(0, separator);
-      if (kind === "server" || kind === "conversation")
-        manager.retire({ kind, id: key.slice(separator + 1) });
-    }
-  }, [manager, access.accountFence, access.canUseNetwork, access.deniedOwners]);
+    manager.setAccess(accountFence, canUseNetwork);
+  }, [manager, accountFence, canUseNetwork]);
   useEffect(() => {
     const detach = manager.attach();
+    const unsubscribeDenials = subscribeOwnerDenials((owner) =>
+      manager.retire(owner),
+    );
     const unsubscribe = historyCache.subscribe((event) => {
       if (event.type !== "cache" && !manager.matchesAccount(event)) return;
       if (event.type === "drafts_retired" && event.accountId === user.userId)
@@ -43,8 +40,9 @@ export function DraftProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("pagehide", flush);
       document.removeEventListener("visibilitychange", flush);
       unsubscribe();
+      unsubscribeDenials();
       detach();
     };
-  }, [manager, user.userId]);
+  }, [manager, user.userId, subscribeOwnerDenials]);
   return <DraftContext value={manager}>{children}</DraftContext>;
 }

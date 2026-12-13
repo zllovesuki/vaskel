@@ -144,6 +144,19 @@ describe("inline operation ownership", () => {
     },
   );
 
+  it("closes a refused deletion when the moderator loses delete permission", async () => {
+    const work = new MessageWork();
+    work.beginDelete(facts.id);
+    await work.submit(facts, async () => {
+      throw new ApiError("delete_forbidden", 403);
+    });
+    expect(work.get(facts.id)).toEqual({
+      operation: null,
+      error: message("api.forbidden"),
+    });
+    expect(work.status()).toBeNull();
+  });
+
   it("keeps a retained removal and its selected label when replay no longer contains the file", async () => {
     const work = new MessageWork();
     const execute = vi
