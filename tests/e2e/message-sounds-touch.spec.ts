@@ -20,16 +20,7 @@ test("one tap on a touch screen lets message sounds play", async ({
   });
   try {
     await countChimes(context);
-    await context.addCookies(
-      app.member.cookie.split("; ").map((cookie) => {
-        const equals = cookie.indexOf("=");
-        return {
-          name: cookie.slice(0, equals),
-          value: cookie.slice(equals + 1),
-          url: app.origin,
-        };
-      }),
-    );
+    await app.addCookies(context, app.member);
     const page = await context.newPage();
     const frames = inboxFrames(page);
     // Until the tap, waits use the network only; evaluating script would grant

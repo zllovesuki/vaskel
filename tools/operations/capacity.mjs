@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { findPackageJSON } from "node:module";
 import { arch, cpus, platform, release, totalmem } from "node:os";
 import { dirname, join } from "node:path";
@@ -48,7 +48,7 @@ function execute(args) {
     );
   });
 }
-const pool = join(serverRoot, "tools/vitest-pool.ts");
+const runtimeConfig = join(serverRoot, "vitest.config.ts");
 const reports = [];
 for (const budgetBytes of [8 * 1_024 ** 2, 64 * 1_024 ** 2]) {
   const directory = join(run, String(budgetBytes));
@@ -73,23 +73,22 @@ export default class CapacityReporter {
   const config = join(directory, "vitest.config.mts");
   await writeFile(
     config,
-    `import { cloudflareTest } from "@cloudflare/vitest-plugin";
-import { defineConfig } from "vitest/config";
-import { fixturePoolOptions } from ${JSON.stringify(pool)};
-const budget = { OWNER_SQL_BUDGET_BYTES: ${JSON.stringify(String(budgetBytes))} };
-export default defineConfig(async () => ({
-  root: ${JSON.stringify(serverRoot)},
+    `import { serverRuntimeConfig } from ${JSON.stringify(runtimeConfig)};
+const runtime = await serverRuntimeConfig({
+  bindings: { OWNER_SQL_BUDGET_BYTES: ${JSON.stringify(String(budgetBytes))} },
+  remoteBindings: false,
+});
+export default {
+  ...runtime,
   cacheDir: ${JSON.stringify(join(directory, "cache"))},
-  resolve: { alias: { "@/server": ${JSON.stringify(join(serverRoot, "src"))} } },
-  plugins: [cloudflareTest({ ...(await fixturePoolOptions(budget)), remoteBindings: false })],
   test: {
+    ...runtime.test,
     include: ["tests/operations-capacity.test.ts"],
-    setupFiles: ["./tests/setup.ts"],
     fileParallelism: false,
     testTimeout: 120_000,
     reporters: ["default", ${JSON.stringify(reporter)}],
   },
-}));
+};
 `,
     { mode: 0o600 },
   );
@@ -113,7 +112,7 @@ for (const name of [
       packageManifest(
         name,
         name === "workerd"
-          ? pathToFileURL(packageManifest("wrangler"))
+          ? pathToFileURL(await realpath(packageManifest("wrangler")))
           : serverManifest,
       ),
       "utf8",

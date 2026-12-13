@@ -240,16 +240,7 @@ for (const touch of [false, true]) {
           return put.apply(this, args);
         };
       });
-      await context.addCookies(
-        app.member.cookie.split("; ").map((cookie) => {
-          const equals = cookie.indexOf("=");
-          return {
-            name: cookie.slice(0, equals),
-            value: cookie.slice(equals + 1),
-            url: app.origin,
-          };
-        }),
-      );
+      await app.addCookies(context, app.member);
       await page.goto(`${app.origin}${roomPath(room)}`);
       const composer = page.getByRole("textbox", { name: /^Message / });
       const footer = page.locator("[data-composer-status]");

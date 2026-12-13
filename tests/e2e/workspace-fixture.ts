@@ -16,16 +16,7 @@ export async function coldContext(
     isMobile: touch,
     hasTouch: touch,
   });
-  await context.addCookies(
-    account.cookie.split("; ").map((cookie) => {
-      const equals = cookie.indexOf("=");
-      return {
-        name: cookie.slice(0, equals),
-        value: cookie.slice(equals + 1),
-        url: app.origin,
-      };
-    }),
-  );
+  await app.addCookies(context, account);
   return context;
 }
 

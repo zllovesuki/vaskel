@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { test as base, expect, type Page } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type BrowserContext,
+  type Page,
+} from "@playwright/test";
 import { createTestHarness, type TestHarness } from "wrangler";
 import { fixtureAuthVars } from "@tests/config/bindings";
 import {
@@ -112,6 +117,19 @@ export class BrowserApplication {
       profile: parsed.user,
       address: `2001:db8:${randomUUID().slice(0, 4)}::1`,
     };
+  }
+
+  addCookies(context: BrowserContext, account: Account) {
+    return context.addCookies(
+      account.cookie.split("; ").map((cookie) => {
+        const equals = cookie.indexOf("=");
+        return {
+          name: cookie.slice(0, equals),
+          value: cookie.slice(equals + 1),
+          url: this.origin,
+        };
+      }),
+    );
   }
 
   async seed() {

@@ -115,16 +115,7 @@ for (const outcome of ["replacement", "signed-out"] as const) {
     await composer.fill("Preserved across a valid replacement cookie");
     if (outcome === "replacement") {
       const replacement = await app.signIn(app.member.email);
-      await page.context().addCookies(
-        replacement.cookie.split("; ").map((cookie) => {
-          const equals = cookie.indexOf("=");
-          return {
-            name: cookie.slice(0, equals),
-            value: cookie.slice(equals + 1),
-            url: app.origin,
-          };
-        }),
-      );
+      await app.addCookies(page.context(), replacement);
     } else await page.context().clearCookies();
     const started = deferred();
     const release = deferred();

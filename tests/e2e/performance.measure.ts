@@ -14,17 +14,7 @@ test("records cold sign-in and chat startup on local Chromium", async ({
       locale: "en-US",
     });
     try {
-      if (screen === "chat")
-        await context.addCookies(
-          app.member.cookie.split("; ").map((cookie) => {
-            const equals = cookie.indexOf("=");
-            return {
-              name: cookie.slice(0, equals),
-              value: cookie.slice(equals + 1),
-              url: app.origin,
-            };
-          }),
-        );
+      if (screen === "chat") await app.addCookies(context, app.member);
       const page = await context.newPage();
       const started = nodePerformance.now();
       await page.goto(

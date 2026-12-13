@@ -5,7 +5,13 @@ import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import { fixturePoolOptions } from "./tools/vitest-pool.ts";
 
-export default defineProject(async () => ({
+export const serverRuntimeConfig = async ({
+  bindings,
+  ...options
+}: {
+  bindings?: Record<string, string>;
+  remoteBindings?: boolean;
+} = {}) => ({
   root: fileURLToPath(new URL(".", import.meta.url)),
   resolve: {
     alias: {
@@ -13,7 +19,9 @@ export default defineProject(async () => ({
       "@/server": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
-  plugins: [cloudflareTest(await fixturePoolOptions())],
+  plugins: [
+    cloudflareTest({ ...(await fixturePoolOptions(bindings)), ...options }),
+  ],
   test: {
     name: "server-runtime",
     include: ["tests/**/*.test.ts"],
@@ -29,4 +37,6 @@ export default defineProject(async () => ({
     sequence: { groupOrder: 1 },
     testTimeout: 10_000,
   },
-}));
+});
+
+export default defineProject(() => serverRuntimeConfig());

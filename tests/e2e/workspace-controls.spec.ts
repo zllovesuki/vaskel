@@ -228,16 +228,7 @@ test("signed-in sign-in reveals the shell while Home chooses a destination", asy
   );
   if (!destination) throw new Error("Missing default fixture room");
   // Start with only the fixture cookie: no previous document's late inbox socket.
-  await page.context().addCookies(
-    app.owner.cookie.split("; ").map((cookie) => {
-      const equals = cookie.indexOf("=");
-      return {
-        name: cookie.slice(0, equals),
-        value: cookie.slice(equals + 1),
-        url: app.origin,
-      };
-    }),
-  );
+  await app.addCookies(page.context(), app.owner);
   const allowDirectory = deferred();
   const directoryStarted = deferred();
   await page.route("**/api/directory*", async (route) => {

@@ -25,16 +25,7 @@ for (const input of ["touch", "wheel"] as const) {
       }
       const opening = await app.snapshot(app.member, room);
       const count = String(opening.messages.length);
-      await context.addCookies(
-        app.member.cookie.split("; ").map((cookie) => {
-          const equals = cookie.indexOf("=");
-          return {
-            name: cookie.slice(0, equals),
-            value: cookie.slice(equals + 1),
-            url: app.origin,
-          };
-        }),
-      );
+      await app.addCookies(context, app.member);
       const page = await context.newPage();
       await page.goto(`${app.origin}${roomPath(room)}`);
       const timeline = page.locator("[data-message-count]");
