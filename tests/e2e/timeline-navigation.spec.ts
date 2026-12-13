@@ -1,5 +1,6 @@
 import { test, expect, roomPath, apiPath } from "@tests/e2e/fixtures";
 import { deferred, fulfillHeld } from "@tests/e2e/helpers";
+import { hold } from "./workspace-fixture";
 
 test("search jumps center the selected row after variable-height messages settle", async ({
   app,
@@ -87,6 +88,34 @@ for (const target of [1, 65]) {
     }
   });
 }
+
+test("an unavailable message link keeps arrivals before and after the failed jump", async ({
+  app,
+  page,
+}) => {
+  const room = await app.room("Missing destination");
+  await app.sendReceipt(app.owner, room, "Before the jump");
+  const around = await hold(page, `**${apiPath(room)}/around`);
+  const connected = page.waitForResponse(`**${apiPath(room)}/replay`);
+  try {
+    await app.open(page, app.member, `${roomPath(room)}?at=1000000`);
+    await Promise.all([around.reached, connected]);
+    await app.sendReceipt(app.owner, room, "During the jump");
+    await expect(
+      page.getByText("During the jump", { exact: true }),
+    ).toBeVisible();
+    expect((await app.snapshot(app.member, room)).readSequence).toBe(0);
+  } finally {
+    around.release();
+  }
+  await expect(page.getByText(/That message is not available/)).toBeVisible();
+  await app.sendReceipt(app.owner, room, "After the jump");
+  await expect(page.locator("article.message-row")).toContainText([
+    "Before the jump",
+    "During the jump",
+    "After the jump",
+  ]);
+});
 
 for (const target of [5, 45]) {
   test(`conversation search opens and reopens message ${target} without losing keyboard navigation`, async ({

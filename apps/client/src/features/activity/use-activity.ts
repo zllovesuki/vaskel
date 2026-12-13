@@ -35,16 +35,30 @@ export function useActivity(
     owner: OwnerScope;
     after: string;
   } | null>(null);
+  const accountData = account.data;
+  const owners = account.isError
+    ? []
+    : (accountData?.pages.flatMap((page) => page.owners) ?? []);
+  const currentOwner =
+    continuation &&
+    owners.find(
+      (owner) =>
+        ownerIdentity(owner.owner) === ownerIdentity(continuation.owner),
+    );
+  // A newly visible room can move the first page's boundary without changing
+  // generation. Keep the selected cursor only while its account page is absent.
+  const firstCursor = currentOwner
+    ? currentOwner.nextCursor
+    : (continuation?.after ?? null);
   const extra = useInfiniteQuery({
     ...ownerActivityOptions(
       userId,
       continuation?.owner ?? { kind: "server", id: "pending" },
-      continuation?.after ?? null,
+      firstCursor,
     ),
-    enabled: online && continuation !== null,
+    enabled: online && firstCursor !== null,
     refetchInterval: online ? interval : false,
   });
-  const accountData = account.data;
   const extraData = extra.data;
   useEffect(() => {
     if (accountData && !account.isError)
@@ -56,17 +70,8 @@ export function useActivity(
     if (extraData && !extra.isError)
       syncActivityReads(client, userId, extraData.pages);
   }, [client, userId, accountData, extraData, account.isError, extra.isError]);
-  const owners = account.isError
-    ? []
-    : (accountData?.pages.flatMap((page) => page.owners) ?? []);
   const unavailable =
     accountData?.pages.flatMap((page) => page.unavailableOwners) ?? [];
-  const currentOwner =
-    continuation &&
-    owners.find(
-      (owner) =>
-        ownerIdentity(owner.owner) === ownerIdentity(continuation.owner),
-    );
   const extraCurrent =
     !extra.isError &&
     extraData &&
@@ -112,9 +117,7 @@ export function useActivity(
       accountData?.pageParams[0] !== null,
     moreChannels,
     earlierChannelsOwner:
-      continuation &&
-      extraData &&
-      extraData.pageParams[0] !== continuation.after
+      continuation && extraData && extraData.pageParams[0] !== firstCursor
         ? continuation.owner
         : undefined,
     restartChannels() {

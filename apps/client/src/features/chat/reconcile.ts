@@ -122,14 +122,6 @@ export function followTimeline(state: Timeline, atBottom: boolean): Timeline {
   return mode === state.mode ? state : { ...state, mode };
 }
 
-export function beginTimelineNavigation(state: Timeline): Timeline {
-  return {
-    ...state,
-    mode: state.mode === "following" ? "paused" : state.mode,
-    windowVersion: state.windowVersion + 1,
-  };
-}
-
 /** Receipts fence later snapshots, but never manufacture a second message row. */
 export function observeReceipt(
   state: Timeline,

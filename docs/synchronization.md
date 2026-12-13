@@ -236,9 +236,11 @@ One cancellable navigation request owns the window revision. Later navigation,
 account/owner retirement, generation change or unmount invalidates its response.
 Latest temporarily holds replay, waits for pending replay, installs an
 authoritative snapshot and resumes from that boundary. Reject snapshots behind
-contiguous progress or observed mutations; bounded race retries leave the old
-window with an error on exhaustion. A failed jump restores an originally
-following window rather than stranding it in held mode.
+contiguous progress or observed mutations. If bounded retries fail, keep the
+old window and show an error. During a jump to a message, a following window
+keeps accepting live arrivals and a held window stays put. Read updates pause
+until the request settles, so a failed jump can keep the original window
+without skipping messages or clearing the backlog.
 
 Older/forward pages must continue the resident edge and must not evict the row
 the person has since scrolled to. An around response merges reads/observations

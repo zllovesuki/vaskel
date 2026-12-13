@@ -2,7 +2,6 @@ import { message, UiMessageError } from "@/client/features/i18n/messages";
 import {
   acceptNewerWindow,
   acceptOlderSnapshot,
-  beginTimelineNavigation,
   forwardAnchor,
   installAroundWindow,
   latestTimeline,
@@ -66,42 +65,32 @@ export async function navigateAroundTimeline({
   // includes; the reported anchor can be older than the rows actually held.
   const sequence = target === "newer" ? forwardAnchor(previous) : target;
   if (sequence === null) return false;
-  const opening = beginTimelineNavigation(previous);
+  // Keep accepting the live tail until a jump succeeds. The pending request
+  // already blocks reads, and a failed jump cannot replay past a skipped send.
+  const opening = { ...previous, windowVersion: previous.windowVersion + 1 };
   write(opening);
-  let installed = false;
-  try {
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const around = await fetchAround(sequence);
-      const state = read();
-      if (
-        !current() ||
-        !state ||
-        state.windowVersion !== opening.windowVersion ||
-        !sameStream(state.cursor, opening.cursor)
-      )
-        return false;
-      if (!sameStream(state.cursor, around.cursor))
-        throw new UiMessageError(message("chat.historyChanged"));
-      if (around.cursor.sequence < state.lastMutationSequence) continue;
-      const next =
-        target === "newer"
-          ? acceptNewerWindow(state, around, visibleSequence())
-          : installAroundWindow(state, around);
-      if (!next) return false;
-      write(next);
-      installed = true;
-      return true;
-    }
-    throw new UiMessageError(message("chat.historyChanged"));
-  } finally {
-    // A refused or failed page leaves the window as it was, so a reader who
-    // was following the latest messages still is; nothing was held after all.
-    if (!installed && previous.mode === "following") {
-      const state = read();
-      if (state && current() && state.windowVersion === opening.windowVersion)
-        write({ ...state, mode: "following" });
-    }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const around = await fetchAround(sequence);
+    const state = read();
+    if (
+      !current() ||
+      !state ||
+      state.windowVersion !== opening.windowVersion ||
+      !sameStream(state.cursor, opening.cursor)
+    )
+      return false;
+    if (!sameStream(state.cursor, around.cursor))
+      throw new UiMessageError(message("chat.historyChanged"));
+    if (around.cursor.sequence < state.lastMutationSequence) continue;
+    const next =
+      target === "newer"
+        ? acceptNewerWindow(state, around, visibleSequence())
+        : installAroundWindow(state, around);
+    if (!next) return false;
+    write(next);
+    return true;
   }
+  throw new UiMessageError(message("chat.historyChanged"));
 }
 
 /** The caller holds contiguous replay for Latest, and owns request cancellation. */
@@ -124,7 +113,11 @@ export async function navigateTimeline({
   if (!previous || !current()) return false;
   const before = direction === "older" ? previous.nextBefore : null;
   if (direction === "older" && before === null) return false;
-  const opening = beginTimelineNavigation(previous);
+  const opening: Timeline = {
+    ...previous,
+    mode: previous.mode === "following" ? "paused" : previous.mode,
+    windowVersion: previous.windowVersion + 1,
+  };
   write(opening);
   // Sends do not make an older page stale, and Latest recovers concurrent sends
   // by resuming replay from the snapshot. Only observed mutations require retry.

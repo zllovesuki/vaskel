@@ -469,21 +469,28 @@ describe("bounded resident timeline", () => {
     expect(removed.messages).toEqual(retry.messages);
   });
 
-  it("gives a following window back when a jump fails, and leaves a held one held", async () => {
+  it("keeps sends contiguous across a failed jump and leaves a held window held", async () => {
     const following = cache(latestTimeline(snapshot(561, 600)));
-    await expect(
-      navigateAroundTimeline({
-        ...following,
-        target: 100,
-        fetchAround: async () => {
-          throw new Error("gone");
-        },
-      }),
-    ).rejects.toThrow("gone");
-    // Nothing was installed, so the reader still follows the latest messages
-    // and a new arrival is not withheld behind "Newer messages below".
+    const pending = deferred<TimelineAround>();
+    const jump = navigateAroundTimeline({
+      ...following,
+      target: 100,
+      fetchAround: () => pending.promise,
+    });
+    const receive = (sequence: number) =>
+      following.write(
+        applyEvents(following.read()!, sends(sequence, sequence), {
+          ...cursor,
+          sequence,
+        }),
+      );
+    receive(601);
+    pending.reject(new Error("gone"));
+    await expect(jump).rejects.toThrow("gone");
+    receive(602);
     expect(following.read()!.mode).toBe("following");
-    expect(following.read()!.messages.at(-1)?.createdSequence).toBe(600);
+    expect(following.read()!.cursor.sequence).toBe(602);
+    expect(following.read()!.messages.slice(-3)).toEqual(rows(600, 602));
     const held = cache({
       ...latestTimeline(snapshot(561, 600)),
       mode: "paused",
