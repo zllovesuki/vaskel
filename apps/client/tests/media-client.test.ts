@@ -119,8 +119,7 @@ describe("private refresh intent", () => {
     const own = new IntentStore("https://vaskel.test", "self", storage);
     const intent = {
       room,
-      label: "Lounge",
-      canModerate: false,
+      label: "👩‍👩‍👧‍👧".repeat(100),
       hiddenUserIds: ["33333333-3333-4333-8333-333333333333"],
       handle,
       pending: {
@@ -135,6 +134,13 @@ describe("private refresh intent", () => {
     };
     own.write(intent);
     expect(own.read()).toEqual(intent);
+    storage.setItem(
+      "vaskel:call:https://vaskel.test:self",
+      JSON.stringify({ ...intent, canModerate: true }),
+    );
+    expect(own.read()).toEqual(intent);
+    own.write({ ...intent, label: "A" + "\u0301".repeat(8192) });
+    expect(own.read()).toEqual({ ...intent, label: "…" });
     expect(
       new IntentStore("https://other.test", "self", storage).read(),
     ).toBeNull();

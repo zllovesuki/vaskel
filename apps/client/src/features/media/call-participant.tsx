@@ -22,9 +22,11 @@ type MediaParticipant = MediaSnapshot["participants"][number];
 export function CallParticipant({
   participant,
   name,
+  canModerate,
 }: {
   participant: MediaParticipant;
   name: string;
+  canModerate: boolean;
 }) {
   const { t } = useI18n();
   const { controller, state } = useMedia();
@@ -60,7 +62,7 @@ export function CallParticipant({
                 : t("media.inCall")
       }
     >
-      {state.canModerate && !own && (
+      {canModerate && !own && (
         <ActionsMenu
           label={t("media.managePerson", { name })}
           buttonClass={buttonStyles({

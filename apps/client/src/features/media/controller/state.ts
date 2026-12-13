@@ -14,7 +14,6 @@ export interface CallState {
   configured: boolean | null;
   room: MediaRoomRef | null;
   label: string;
-  canModerate: boolean;
   /** Available once admitted, including session callbacks during joining. */
   session: SessionView | null;
   muted: boolean;
@@ -23,7 +22,6 @@ export interface CallState {
   transfer: {
     room: MediaRoomRef;
     label: string;
-    canModerate: boolean;
     generation: number;
   } | null;
   playbackBlocked: boolean;
@@ -54,7 +52,6 @@ export function initialCallState(
     configured: null,
     room: null,
     label: "",
-    canModerate: false,
     session: null,
     muted: muted,
     pendingSources: [],
@@ -76,7 +73,6 @@ export function joiningCallState(intent: CallIntent): Partial<CallState> {
     joinedAt: null,
     room: intent.room,
     label: intent.label,
-    canModerate: intent.canModerate,
     error: null,
     transfer: null,
     session: null,

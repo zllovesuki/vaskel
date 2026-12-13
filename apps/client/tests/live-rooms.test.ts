@@ -55,18 +55,14 @@ const circle: ResourceSummary = {
 };
 
 describe("live rooms", () => {
-  it("lists occupied voice rooms with their circle and moderation right", () => {
+  it("lists occupied voice rooms with their circle", () => {
     expect(liveRooms([circle])).toEqual([
       expect.objectContaining({
         channelId: "lounge",
         roomName: "Lounge",
         circleName: "Weekend regulars",
-        canModerate: true,
       }),
     ]);
-    expect(liveRooms([{ ...circle, role: "member" }])[0]?.canModerate).toBe(
-      false,
-    );
   });
   it("formats elapsed time", () => {
     expect(elapsedSince(null, 5_000)).toBe("");

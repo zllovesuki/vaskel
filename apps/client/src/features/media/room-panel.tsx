@@ -27,11 +27,9 @@ import { CALL_SETUP_NOTICE_ID } from "./call-setup-notice";
 export function JoinCallButton({
   room,
   label,
-  canModerate = false,
 }: {
   room: MediaRoomRef;
   label: string;
-  canModerate?: boolean;
 }) {
   const { t } = useI18n();
 
@@ -59,7 +57,7 @@ export function JoinCallButton({
       aria-describedby={
         state.configured === false ? CALL_SETUP_NOTICE_ID : undefined
       }
-      onClick={() => void controller.join(room, label, canModerate)}
+      onClick={() => void controller.join(room, label)}
     >
       {joined ? (
         <span className="live-dot" aria-hidden="true" />
@@ -132,6 +130,9 @@ export function MediaRoomPanel({
       {here ? (
         <CallStage
           title={title}
+          canModerate={
+            resource.owner.kind === "server" && resource.role === "owner"
+          }
           context={
             resource.owner.kind === "server"
               ? resource.name
@@ -161,11 +162,7 @@ export function MediaRoomPanel({
                   : t("media.joinHint")}
               </p>
             )}
-            <JoinCallButton
-              room={room}
-              label={title}
-              canModerate={resource.role === "owner"}
-            />
+            <JoinCallButton room={room} label={title} />
             {query.error && (
               <p className="text-ui text-error" role="alert">
                 {text(mediaErrorMessage(query.error))}

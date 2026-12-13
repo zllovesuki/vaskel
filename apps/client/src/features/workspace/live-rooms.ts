@@ -7,7 +7,6 @@ export interface LiveRoom {
   channelId: string;
   roomName: string;
   circleName: string | null;
-  canModerate: boolean;
   occupancy: Occupancy;
 }
 
@@ -26,8 +25,6 @@ export function liveRooms(resources: ResourceSummary[]): LiveRoom[] {
         channelId: channel.id,
         roomName: channel.name,
         circleName: resource.owner.kind === "server" ? resource.name : null,
-        canModerate:
-          resource.owner.kind === "server" && resource.role === "owner",
         occupancy: channel.occupancy!,
       })),
   );

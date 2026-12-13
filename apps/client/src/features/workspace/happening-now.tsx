@@ -118,7 +118,6 @@ function LiveRoomCard({
             void controller.join(
               { owner: room.owner, channelId: room.channelId },
               room.roomName,
-              room.canModerate,
             );
             void navigate({ ...location, search: {} });
           }}

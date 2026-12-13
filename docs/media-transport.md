@@ -57,8 +57,10 @@ is separate from the
    producer, apply the answer and establish connectivity before ACK makes
    publication ready.
 4. For a consumer offer, hold ownership through browser answer creation and
-   successful backend renegotiation. Returning an offer or reaching browser
-   signaling stability does not finish the exchange.
+   successful backend renegotiation. On first setup the browser also waits
+   for the receiving connection before processing further changes. Otherwise
+   an arrival during setup can start a second subscription before the
+   [transport is ready](https://developers.cloudflare.com/realtime/sfu/get-started/connection-patterns/#add-media-to-an-existing-connection).
 
 Authorized muted entry publishes generated silence to establish the producer
 without physical capture. Unmute replaces it through the existing

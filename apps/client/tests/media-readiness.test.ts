@@ -53,6 +53,7 @@ describe("media readiness", () => {
         operationId: command.operationId,
         sessionVersion: 1,
         revision: 1,
+        ...(path === "answer" ? { subscriptions: [] } : {}),
       };
     };
   }
@@ -196,6 +197,54 @@ describe("media readiness", () => {
     expect(vi.getTimerCount()).toBe(0);
     session.dispose();
   });
+  it.each(["connect", "leave", "timeout"])(
+    "holds further subscriptions after answering until the first consumer connection settles (%s)",
+    async (outcome) => {
+      vi.useFakeTimers();
+      const calls: Array<{ path: string; body: unknown }> = [];
+      const mic = publication("mic", "microphone");
+      const { session, peers, failed } = sessionHarness(
+        negotiationTransport(calls),
+        snapshot([mic]),
+      );
+      const peer = peers[1]!;
+      peer.autoConnect = false;
+      peer.connect("connecting");
+      const assertRemoved = assertWaitListenersRemoved(
+        peer,
+        session.abort.signal,
+      );
+      session.reconcile();
+      await flush();
+      session.updateSnapshot({
+        ...snapshot([mic, publication("camera", "camera")]),
+        revision: 2,
+      });
+      session.showVideo(true, false);
+      await flush();
+      expect(calls.map((call) => call.path)).toEqual(["subscribe", "answer"]);
+      if (outcome === "connect") peer.connect();
+      else if (outcome === "leave") session.dispose();
+      else await vi.advanceTimersByTimeAsync(5_000);
+      await flush();
+      if (outcome === "connect") {
+        expect(calls[2]).toMatchObject({
+          path: "subscribe",
+          body: {
+            expectedSessionVersion: 1,
+            publicationIds: ["camera", "mic"],
+          },
+        });
+        expect(failed).not.toHaveBeenCalled();
+      } else {
+        expect(calls).toHaveLength(2);
+        expect(failed).toHaveBeenCalledOnce();
+      }
+      assertRemoved();
+      expect(vi.getTimerCount()).toBe(0);
+      session.dispose();
+    },
+  );
   it.each(["abort", "owner deadline"])(
     "does not send a consumer answer after gathering ends with %s",
     async (reason) => {

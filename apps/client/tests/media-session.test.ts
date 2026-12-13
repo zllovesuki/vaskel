@@ -1,6 +1,9 @@
 import { deferred } from "@tests/shared/deferred";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type MediaOutcome } from "@vaskel/contracts/media";
+import {
+  type MediaOutcome,
+  type SubscribeMediaRequest,
+} from "@vaskel/contracts/media";
 import {
   ReplacedGeneration,
   SessionQueue,
@@ -26,6 +29,63 @@ afterEach(() => {
 });
 
 describe("explicit viewer reception choices", () => {
+  it("repairs unchanged subscriptions after missing a deafen and lift between snapshots", async () => {
+    const microphone = publication("microphone", "microphone");
+    const versions: number[] = [];
+    const gate = deferred<void>();
+    const { session, failed } = sessionHarness(
+      async (_path, body) => {
+        const command = body as SubscribeMediaRequest;
+        expect(command.publicationIds).toEqual([microphone.id]);
+        versions.push(command.expectedSessionVersion);
+        if (versions.length === 2) await gate.promise;
+        return {
+          kind: "completed",
+          operationId: command.operationId,
+          sessionVersion: command.expectedSessionVersion + 1,
+          revision: 1,
+          subscriptions: [
+            { publication: microphone, mid: String(versions.length) },
+          ],
+        };
+      },
+      snapshot([microphone]),
+    );
+    const update = (controlVersion: number, deafened = false) =>
+      session.updateSnapshot({
+        ...snapshot(),
+        revision: controlVersion + 1,
+        participants: [
+          { ...participant("self"), controlVersion, deafened },
+          participant("peer", [microphone]),
+        ],
+      });
+    update(0);
+    await flush();
+    update(2);
+    await flush();
+    expect(versions).toEqual([0, 1]);
+    // Another gap while the earlier reply is in flight must survive its completion.
+    update(4);
+    await flush();
+    expect(versions).toEqual([0, 1]);
+    gate.resolve();
+    await flush();
+    expect(versions).toEqual([0, 1, 2]);
+    update(4);
+    update(5);
+    await flush();
+    expect(versions).toEqual([0, 1, 2]);
+    update(6, true);
+    await flush();
+    expect(versions).toEqual([0, 1, 2]);
+    update(7);
+    await flush();
+    expect(versions).toEqual([0, 1, 2, 3]);
+    expect(failed).not.toHaveBeenCalled();
+    session.dispose();
+  });
+
   it("keeps the selected screen and its audio in PiP while retiring cameras", async () => {
     const camera = publication("camera", "camera");
     const screen = publication("screen", "screen_video");

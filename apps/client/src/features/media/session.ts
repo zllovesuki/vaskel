@@ -55,7 +55,8 @@ export class MediaSession {
   private received = new Map<string, MediaStreamTrack>();
   private streams = new WeakMap<MediaStreamTrack, MediaStream>();
   private subscriptions = new Map<string, MediaPublication>();
-  private subscribedIds: string[] = [];
+  private subscriptionKey = "";
+  private possibleDeafenVersion = 0;
   private desired: MediaPublication[] = [];
   private reconcileScheduled = false;
   private disposed = false;
@@ -472,6 +473,10 @@ export class MediaSession {
       self.generation !== this.handle.accountGeneration
     )
       throw new RosterUnavailable();
+    // A skipped control change can hide a deafen and lift between heartbeats.
+    // The room closed those receiving MIDs even if the same sources are wanted.
+    if (self.deafened || (old && self.controlVersion > old.controlVersion + 1))
+      this.possibleDeafenVersion = self.controlVersion;
     this.snapshot = snapshot;
     this.reconcile();
     this.setMuted(this.muted);
@@ -517,14 +522,16 @@ export class MediaSession {
             this.check();
             // Server deafen already closes forwarding; /subscribe itself is forbidden until lifted.
             if (this.self()?.deafened) {
-              this.subscribedIds = [];
+              this.subscriptionKey = "";
               this.subscriptions.clear();
               this.syncPlayback();
               return;
             }
             const desired = this.desired.map((pub) => pub.id).sort();
-            if (JSON.stringify(desired) === JSON.stringify(this.subscribedIds))
-              return;
+            const key = desired.length
+              ? JSON.stringify([this.possibleDeafenVersion, desired])
+              : "";
+            if (key === this.subscriptionKey) return;
             const operationId = crypto.randomUUID();
             let result;
             try {
@@ -540,7 +547,7 @@ export class MediaSession {
                 if (error.outcome.kind === "publication_unavailable") return;
                 if (error.outcome.kind === "action_restricted") {
                   this.desired = [];
-                  this.subscribedIds = [];
+                  this.subscriptionKey = "";
                   this.subscriptions.clear();
                   this.syncPlayback();
                   this.callbacks.changed();
@@ -592,7 +599,7 @@ export class MediaSession {
             this.subscriptions = new Map(
               completed.subscriptions.map((sub) => [sub.mid, sub.publication]),
             );
-            this.subscribedIds = desired;
+            this.subscriptionKey = key;
             this.subscriptions = new Map(
               [...this.subscriptions].filter(([, pub]) =>
                 desired.includes(pub.id),
@@ -600,6 +607,13 @@ export class MediaSession {
             );
             this.syncPlayback();
             this.callbacks.changed();
+            // The answer has reached the SFU. Keep later additions queued until
+            // this first negotiated transport connects, even if the roster changed.
+            if (
+              this.consumer.remoteDescription &&
+              !this.connectedPeers.has(this.consumer)
+            )
+              await waitForConnected(this.consumer, this.abort.signal);
           }
         } finally {
           this.reconcileScheduled = false;

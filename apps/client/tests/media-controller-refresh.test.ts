@@ -39,33 +39,29 @@ describe("controller lifecycle", () => {
   it("submits the displayed participant version and refreshes a local moderation conflict without leaving", async () => {
     vi.useFakeTimers();
     let controlVersion = 2;
-    const { controller, peers, calls } = await connected(
-      (path, body) => {
-        if (path === "heartbeat")
-          return wireResponse({
-            kind: "heartbeat",
-            expiresAt: Date.now() + 30_000,
-            snapshot: {
-              ...snapshot(),
-              revision: 99,
-              participants: [
-                participant("self"),
-                { ...participant("peer"), controlVersion },
-              ],
-            },
-          });
-        if (path === "moderate") {
-          expect(ModerateMediaRequestSchema.parse(body)).toMatchObject({
-            userId: "peer",
-            participantGeneration: 1,
-            expectedControlVersion: 2,
-          });
-          return wireResponse({ kind: "moderation_changed" }, 409);
-        }
-      },
-      true,
-      true,
-    );
+    const { controller, peers, calls } = await connected((path, body) => {
+      if (path === "heartbeat")
+        return wireResponse({
+          kind: "heartbeat",
+          expiresAt: Date.now() + 30_000,
+          snapshot: {
+            ...snapshot(),
+            revision: 99,
+            participants: [
+              participant("self"),
+              { ...participant("peer"), controlVersion },
+            ],
+          },
+        });
+      if (path === "moderate") {
+        expect(ModerateMediaRequestSchema.parse(body)).toMatchObject({
+          userId: "peer",
+          participantGeneration: 1,
+          expectedControlVersion: 2,
+        });
+        return wireResponse({ kind: "moderation_changed" }, 409);
+      }
+    });
     const api = await import("@/client/api/client");
     const failed = vi.fn();
     const uninstall = api.installRequestAccess({

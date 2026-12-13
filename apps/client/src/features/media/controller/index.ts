@@ -276,7 +276,7 @@ export class MediaController {
       }
     }
   }
-  async join(room: MediaRoomRef, label: string, canModerate = false) {
+  async join(room: MediaRoomRef, label: string) {
     if (
       this.disposed ||
       !this.canUseNetwork ||
@@ -301,7 +301,7 @@ export class MediaController {
         case "transfer_required":
           this.transition(epoch, {
             kind: "transfer",
-            target: { room, label, canModerate, generation: status.generation },
+            target: { room, label, generation: status.generation },
           });
           return;
         case "cleanup_pending":
@@ -318,7 +318,6 @@ export class MediaController {
         {
           room,
           label,
-          canModerate,
           handle: null,
           pending: {
             path: "join",
@@ -350,7 +349,6 @@ export class MediaController {
     await this.begin({
       room: target.room,
       label: target.label,
-      canModerate: target.canModerate,
       handle: null,
       pending: {
         path: "transfer",
@@ -447,7 +445,6 @@ export class MediaController {
           target: {
             room: intent.room,
             label: intent.label,
-            canModerate: intent.canModerate,
             generation: error.outcome.currentGeneration,
           },
         });
@@ -785,7 +782,7 @@ export class MediaController {
     enabled: boolean,
   ) {
     const session = this.session;
-    if (!this.canUseNetwork || !session || !this.state.canModerate) return;
+    if (!this.canUseNetwork || !session) return;
     try {
       expectMedia(
         await session.rpc("moderate", {

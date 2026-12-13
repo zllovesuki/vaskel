@@ -129,7 +129,7 @@ export async function gatheredLocalDescription(
 export function waitForConnected(
   peer: RTCPeerConnection,
   signal: AbortSignal,
-  deadline: number,
+  deadline?: number,
 ) {
   return waitForPeer(
     peer,

@@ -1,12 +1,18 @@
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ResourceSummary } from "@vaskel/contracts/directory";
+import { snapshot } from "@tests/helpers/media";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CallState } from "@/client/features/media/controller/state";
 import { createI18n } from "@/client/features/i18n/render";
 import { I18nProvider } from "@lingui/react";
 import { NowPlayingBar } from "@/client/features/media/now-playing-bar";
 import { DirectCallPanel } from "@/client/features/media/direct-call-panel";
-import { JoinCallButton } from "@/client/features/media/room-panel";
+import {
+  JoinCallButton,
+  MediaRoomPanel,
+} from "@/client/features/media/room-panel";
 
 // The join surfaces reach `@/client/api/client`, which reads the page origin
 // while the module loads; this node environment has no window before imports.
@@ -34,7 +40,8 @@ vi.mock("@/client/features/cache/access/context", () => ({
 }));
 vi.mock("@/client/features/media/call-hooks", () => ({
   useCallDuration: () => "00:42",
-  useParticipantNames: () => new Map(),
+  useParticipantNames: () => new Map([["peer", "Alex"]]),
+  useSpeaking: () => false,
 }));
 vi.mock("@tanstack/react-router", () => ({
   useLocation: () => ({ pathname: fixture.pathname }),
@@ -66,7 +73,6 @@ beforeEach(() => {
     configured: true,
     room: { owner: { kind: "server", id: "circle" }, channelId: "voice" },
     label: "Lounge",
-    canModerate: false,
     session: null,
     muted: false,
     pendingSources: [],
@@ -81,6 +87,41 @@ beforeEach(() => {
 });
 
 describe("persistent call controls", () => {
+  it("shows moderation for the current circle owner while the call stays joined", () => {
+    const roster = snapshot();
+    fixture.state.phase = "active";
+    fixture.state.room = roster.room;
+    fixture.state.session = {
+      snapshot: roster,
+      participantId: "self",
+      local: [],
+      remote: [],
+      selectedScreen: null,
+    };
+    const client = new QueryClient();
+    const panel = (role: ResourceSummary["role"]) =>
+      render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(MediaRoomPanel, {
+            resource: {
+              owner: roster.room.owner,
+              role,
+              name: "Circle",
+              version: 1,
+              channels: [],
+            },
+            channelId: roster.room.channelId,
+            onNavigation: () => {},
+          }),
+        ),
+      );
+    expect(panel("member")).not.toContain("Manage Alex");
+    expect(panel("owner")).toContain("Manage Alex");
+    expect(panel("moderator")).not.toContain("Manage Alex");
+  });
+
   it("offers Leave during a pending join on the same room route", () => {
     const html = markup();
     expect(html).toContain("Joining call…");
@@ -119,7 +160,6 @@ describe("persistent call controls", () => {
         channelId: "other-voice",
       },
       label: "Quiet room",
-      canModerate: false,
       generation: 1,
     };
     const html = markup();

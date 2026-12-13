@@ -116,9 +116,13 @@ endpoint identity, negotiation versions and current restrictions still apply.
 
 For Resume, Leave and terminal enforcement, `closed` means forwarding cleanup
 completed. Transfer retirement can report closure of application authority while
-disposal remains best effort. Forwarding closure precedes removal notification.
-A stalled account notification must not block the next participant's cleanup:
-the wait is bounded while the underlying call keeps its work slot. Durable
+disposal remains best effort. After removal or permission revocation, the room
+can notify the account to cancel inherited intent while forwarding cleanup is
+still pending. Acknowledgement settles only the notification. The room keeps
+retrying forwarding cleanup until it can confirm closure.
+
+To keep a stalled account notification from blocking the next participant's
+cleanup, the room bounds its wait while the call keeps its work slot. Durable
 notification retries continue until acknowledgement; the account may consume the
 retained disposition independently.
 

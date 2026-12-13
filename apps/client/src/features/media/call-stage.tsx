@@ -36,10 +36,12 @@ import { CallParticipant } from "./call-participant";
 export function CallStage({
   title,
   context,
+  canModerate = false,
 }: {
   title: string;
   /** The circle name, or the direct-message label. */
   context: string;
+  canModerate?: boolean;
 }) {
   const { t, formatNumber } = useI18n();
   const { controller, state } = useMedia();
@@ -185,6 +187,7 @@ export function CallStage({
               <CallParticipant
                 key={participant.id}
                 participant={participant}
+                canModerate={canModerate}
                 name={names.get(participant.userId) ?? t("media.member")}
               />
             ))}

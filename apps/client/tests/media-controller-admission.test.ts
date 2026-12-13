@@ -213,7 +213,6 @@ describe("controller lifecycle", () => {
       store.write({
         room,
         label: "Lounge",
-        canModerate: false,
         handle,
         pending: null,
       });
@@ -323,7 +322,6 @@ describe("controller lifecycle", () => {
     store.write({
       room,
       label: "Lounge",
-      canModerate: false,
       hiddenUserIds: [hiddenUserId],
       handle,
       pending: null,

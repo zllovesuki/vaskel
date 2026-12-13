@@ -6,15 +6,18 @@ import {
   PendingMediaCommandSchema,
 } from "@vaskel/contracts/media";
 
-const IntentSchema = z.strictObject({
-  room: MediaRoomRefSchema,
-  label: StoredLabelSchema,
-  canModerate: z.boolean(),
-  handle: MediaHandleSchema.nullable(),
-  pending: PendingMediaCommandSchema.nullable(),
-  hiddenUserIds: z.array(z.uuid()).optional(),
-  deafened: z.boolean().optional(),
-});
+const IntentSchema = z
+  .strictObject({
+    room: MediaRoomRefSchema,
+    label: StoredLabelSchema,
+    // Older tabs stored the role at join. Only the room's current role drives controls.
+    canModerate: z.boolean().optional(),
+    handle: MediaHandleSchema.nullable(),
+    pending: PendingMediaCommandSchema.nullable(),
+    hiddenUserIds: z.array(z.uuid()).optional(),
+    deafened: z.boolean().optional(),
+  })
+  .transform(({ canModerate: _canModerate, ...intent }) => intent);
 export type CallIntent = z.infer<typeof IntentSchema>;
 export class IntentStore {
   private readonly key: string;

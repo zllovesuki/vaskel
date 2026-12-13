@@ -57,7 +57,6 @@ export async function connected(
     body: unknown,
   ) => Response | Promise<Response> | undefined,
   muted = true,
-  canModerate = false,
 ) {
   const env = browser();
   const store = new IntentStore("https://vaskel.test", "self", env.storage);
@@ -127,6 +126,6 @@ export async function connected(
   const { MediaController } =
     await import("@/client/features/media/controller");
   const controller = new MediaController("self", "https://vaskel.test");
-  await controller.join(room, "Lounge", canModerate);
+  await controller.join(room, "Lounge");
   return { ...env, controller, store, calls };
 }
