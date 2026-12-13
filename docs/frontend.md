@@ -189,19 +189,12 @@ and formatting.
 
 ## Proposed tooling changes
 
-TanStack Virtual remains selected; React Compiler is not enabled. A compiler or
-virtualizer change needs separate evidence for React 19 support, runtime behavior
-and compile eligibility. Compare prepend/tail anchoring, resident memory,
-variable CJK/quote/image heights, keyboard/focus/read behavior and bundle output
-under the same workload. Native chat anchoring is already in use. Virtua and
-free React Virtuoso are possible comparison candidates; the commercial Message
-List is not an adopted dependency.
+TanStack Virtual provides [timeline anchoring](synchronization.md#bounded-resident-timeline)
+as rows are measured. React Compiler remains disabled.
 
-Zustand remains deferred. The existing controllers manage resources, request
-identity, cancellation and recovery, and their small subscription interfaces do
-not justify another store. Reconsider if subscriptions proliferate or profiling
-shows a benefit, while preserving state ownership and avoiding a second
-canonical message store.
+Zustand remains deferred. The [existing controllers](#state-ownership) already
+own resource lifetimes, cancellation and recovery. Their small subscription
+interfaces give React the state it needs without another store.
 
 ## Verification
 

@@ -252,26 +252,54 @@ separate policy.
 
 ## Upgrades and supported tooling
 
-Forward upgrades preserve the data required by the product policies. Disposable
-development state follows the
-[reset procedure](../IMPLEMENTATION.md#reset-local-data). Keep released migration
-files unchanged and add migrations for later schema changes, including browser
-storage changes that require them. Storage resets are not an upgrade procedure.
-Each release identifies supported source versions in its
-[release notes](https://github.com/zllovesuki/vaskel/releases).
+Forward upgrades preserve the data required by the product policies. Keep
+released migrations unchanged and add migrations for later schema changes,
+including browser storage changes that require them. The
+[development reset](../IMPLEMENTATION.md#reset-local-data) is only for disposable data.
 
-Apply pending identity migrations before [deploying the Worker and browser assets](#deployment-commands).
-Actors apply their pending [schema migrations](engineering.md#schemas-and-migrations)
-at startup. Open browser tabs may need
-[Reload to update](client-storage.md#offline-application-shell) after deployment;
-compatibility with older browser builds is not guaranteed.
+1. Open the configured checkout from [installation](../INSTALL.md#hand-over-the-app).
+   Choose a published tag whose [release notes](https://github.com/zllovesuki/vaskel/releases)
+   support upgrading from your installed version. Replace `RELEASE_TAG` with
+   that tag. Fetch from the public `zllovesuki/vaskel` repository. Substitute
+   `upstream` for `origin` if you moved the original remote during setup.
 
-Resume interrupted upgrades from the recorded migrations after fixing the
-failing step. The retrying build must understand both the stored schema and its
-migration ledger; an older build can reject already migrated actors.
+   ```sh
+   git switch instance &&
+     git fetch origin tag RELEASE_TAG &&
+     git merge --no-edit refs/tags/RELEASE_TAG
+   ```
 
-Downgrades have no compatibility guarantee: deploying older Worker code leaves
-migrated storage in place.
+2. Review `env.production` in [wrangler.jsonc](../apps/server/wrangler.jsonc).
+   Keep your [deployment settings](#deployment-environments), resource IDs and
+   bootstrap expiry while incorporating the release's new bindings and migration
+   declarations. Resolve any conflicts and commit any remaining changes to
+   the nonsecret configuration.
+
+3. Use the Node and pnpm versions in [package.json](../package.json) and run
+   `pnpm install --frozen-lockfile --ignore-scripts`. For customized auth or
+   identity schemas, run the [schema check](../IMPLEMENTATION.md#validation).
+
+4. Apply pending identity migrations, then deploy to the existing Worker.
+   Omit `--secrets-file` to keep the deployed secrets.
+
+   ```sh
+   pnpm exec wrangler d1 migrations apply IDENTITY_DB --remote --env production --config apps/server/wrangler.jsonc &&
+     pnpm run deploy:production
+   ```
+
+5. Check `GET /api/health` at the app origin. Expect JSON with `status: "ok"`
+   and a `tag` matching `git rev-parse --short HEAD` on the merged `instance`
+   branch. Open tabs may need [Update now](client-storage.md#offline-application-shell).
+   Older browser builds have no compatibility guarantee.
+
+Actors apply pending [schema migrations](engineering.md#schemas-and-migrations)
+at startup. If an upgrade stops, fix the failing step and resume from the
+recorded migrations. The retrying build must understand the stored schema and
+migration ledger. Downgrades have no compatibility guarantee. Deploying older
+code leaves migrated storage in place and can cause actors to reject startup.
+
+vaskel. has no supported export, backup import or coordinated instance restore.
+Recovering a single platform resource can leave it out of sync with the others.
 
 ### Rebuild search indexes
 
@@ -292,12 +320,3 @@ Individual rebuilds occupy their owner until the native transaction settles;
 platform execution limits still apply. No persistent job or automatic retry runs
 after disconnect. Stream failures use sanitized events and private no-store
 responses, including after HTTP headers have been sent.
-
-Export, backup import/restore, archive transport, broader maintenance tools and
-target cutover are deferred; there is no supported restore CLI or instance
-restoration barrier. A future restore must handle erased receipts and stale
-clients that could replay previously accepted commands. Per-resource platform
-recovery is not coordinated vaskel. restore. Future account/circle deletion must
-own durable progress across content, files, indexes and notifications; directory
-deletion alone is insufficient. Any future history migration needs bounded copy,
-catch-up, validation and one writable owner before old data removal.

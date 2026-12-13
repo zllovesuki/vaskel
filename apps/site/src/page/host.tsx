@@ -93,7 +93,7 @@ export function Invite() {
               <span className="lines">
                 Invitation link
                 <span className="s">
-                  <code>chat.example.org/join?invite=6f1c…c9e2</code> · shown
+                  <code>chat.example.org/invite?token=6f1c…c9e2</code> · shown
                   only now
                 </span>
               </span>

@@ -301,9 +301,8 @@ types after installation or binding changes.
 
 ## Proposed tooling changes
 
-TypeScript project references remain deferred. Any future build change must
-preserve the separate browser, Worker, service-worker, tooling and fixture
-programs and their runtime globals.
+TypeScript project references remain deferred. The
+[separate programs](#typescript-and-tooling) already isolate runtime globals.
 
 ## Implementation references
 
