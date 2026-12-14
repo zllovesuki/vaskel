@@ -8,7 +8,7 @@ import {
   PresenceOutcomeSchema,
   PresenceRequestSchema,
 } from "@vaskel/contracts/presence";
-import { test, expect, roomPath } from "@tests/e2e/fixtures";
+import { test, expect, apiPath, roomPath } from "@tests/e2e/fixtures";
 
 test("partial and unavailable presence preserve People without claiming a complete online count", async ({
   app,
@@ -109,7 +109,11 @@ for (const outcome of ["replacement", "signed-out"] as const) {
       if (new URL(request.url()).pathname === "/api/account/events/ticket")
         tickets++;
     });
+    // Finish the opening replay before a missing cookie can sign the tab out
+    // independently of the revocation under test.
+    const replay = page.waitForResponse(`**${apiPath(app.circle)}/replay`);
     await app.open(page, app.member, roomPath(app.circle));
+    expect((await replay).ok()).toBe(true);
     await expect.poll(() => sockets.length).toBe(1);
     const composer = page.locator("#composer-input");
     await composer.fill("Preserved across a valid replacement cookie");
