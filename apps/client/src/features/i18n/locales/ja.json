@@ -732,6 +732,8 @@
   "media.personScreen": "{name} の画面",
   "media.viewScreen": "{name} の画面を見る",
   "media.keepScreenHint": "vaskel. 内を移動しても共有画面を隅に表示します。",
+  "media.inUse": "使用中",
+  "media.switchingCamera": "カメラを切り替えています…",
   "media.pictureInPicture": "ピクチャインピクチャ",
   "media.hidePictureInPicture": "ピクチャインピクチャを閉じる",
   "media.speaking": "発言中",

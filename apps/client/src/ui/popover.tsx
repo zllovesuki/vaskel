@@ -29,6 +29,7 @@ export function Popover({
     open,
     onOpenChange: setOpen,
     gap: 8,
+    fitHeight: size === "list",
   });
   const { getReferenceProps, getFloatingProps } = useInteractions([
     useClick(position.context),

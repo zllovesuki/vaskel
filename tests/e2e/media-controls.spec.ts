@@ -296,6 +296,15 @@ test.describe("touch calls", () => {
         ),
       )
       .toBe(true);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.getByRole("button", { name: "Devices" }).tap();
+    const devices = page.getByRole("dialog");
+    await expect(devices).toBeInViewport({ ratio: 1 });
+    await expect(devices.getByRole("radio").first()).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(devices.getByRole("radio").nth(1)).toBeChecked();
+    await page.keyboard.press("Escape");
+    await expand.focus();
     await page.keyboard.press("Enter");
     await viewer.getByRole("button", { name: "Stop camera" }).tap();
     await expect(viewer).toHaveCount(0);

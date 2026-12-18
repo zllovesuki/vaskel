@@ -732,6 +732,8 @@
   "media.personScreen": "{name}’s screen",
   "media.viewScreen": "View {name}’s screen",
   "media.keepScreenHint": "Show the shared screen in a corner while you browse vaskel.",
+  "media.inUse": "In use",
+  "media.switchingCamera": "Switching cameras…",
   "media.pictureInPicture": "Picture in picture",
   "media.hidePictureInPicture": "Hide picture in picture",
   "media.speaking": "Speaking",

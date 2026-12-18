@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
-  Check,
   HeadphoneOff,
   Headphones,
   Lock,
@@ -203,15 +202,18 @@ function DeviceGroup({
   title,
   devices,
   chosen,
+  active,
   onChoose,
 }: {
   kind: DeviceKind;
   title: string;
   devices: MediaDeviceInfo[];
   chosen: string | undefined;
+  active?: string | undefined;
   onChoose: (kind: DeviceKind, id: string | null) => void;
 }) {
   const { t } = useI18n();
+  const group = useId();
   const options: { id: string | null; label: string }[] = [
     { id: null, label: t("media.defaultDevice") },
     ...devices.map((device, index) => ({
@@ -225,22 +227,25 @@ function DeviceGroup({
         {title}
       </p>
       {options.map((option) => {
-        const current = (option.id ?? undefined) === chosen;
         return (
-          <button
+          <label
             key={option.id ?? "default"}
-            type="button"
-            role="menuitemradio"
-            aria-checked={current}
-            className={menuItemStyles}
-            onClick={() => onChoose(kind, option.id)}
+            className={`${menuItemStyles} cursor-pointer has-focus-visible:bg-wash`}
           >
-            <Check
-              className={`size-4 shrink-0 ${current ? "" : "invisible"}`}
-              aria-hidden="true"
+            <input
+              type="radio"
+              name={group}
+              checked={(option.id ?? undefined) === chosen}
+              onChange={() => onChoose(kind, option.id)}
+              className="size-4 shrink-0 accent-accent"
             />
             <span className="min-w-0 truncate">{option.label}</span>
-          </button>
+            {active && active === option.id && (
+              <span className="ml-auto shrink-0 text-caption text-muted">
+                {t("media.inUse")}
+              </span>
+            )}
+          </label>
         );
       })}
     </div>
@@ -250,9 +255,14 @@ function DeviceGroup({
 /** The menu body enumerates devices while it is open and forgets them when closed. */
 export function DeviceGroups() {
   const { t } = useI18n();
-  const { controller } = useMedia();
+  const { controller, state } = useMedia();
   const [choices, setChoices] = useState(readDeviceChoices);
   const devices = useDeviceList(true);
+  const camera = state.session?.local
+    .find((item) => item.source === "camera")
+    ?.stream.getVideoTracks()[0];
+  const liveId = camera?.getSettings().deviceId;
+  const switching = camera && state.pendingSources.includes("camera");
   const choose = (kind: DeviceKind, id: string | null) => {
     void controller.switchDevice(kind, id);
     setChoices(readDeviceChoices());
@@ -270,9 +280,17 @@ export function DeviceGroups() {
         kind="camera"
         title={t("media.cameraDevice")}
         devices={devices.cameras}
-        chosen={choices.camera}
+        chosen={
+          !switching && choices.camera && liveId ? liveId : choices.camera
+        }
+        active={liveId}
         onChoose={choose}
       />
+      {switching && (
+        <p role="status" className="px-2.5 text-caption text-muted">
+          {t("media.switchingCamera")}
+        </p>
+      )}
       {speakerSelectionSupported() && (
         <DeviceGroup
           kind="speaker"

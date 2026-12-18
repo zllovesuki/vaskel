@@ -732,6 +732,8 @@
   "media.personScreen": "{name} 的螢幕",
   "media.viewScreen": "查看 {name} 的螢幕",
   "media.keepScreenHint": "瀏覽 vaskel. 時，在角落顯示分享的畫面。",
+  "media.inUse": "使用中",
+  "media.switchingCamera": "正在切換攝影機…",
   "media.pictureInPicture": "子母畫面",
   "media.hidePictureInPicture": "隱藏子母畫面",
   "media.speaking": "正在說話",

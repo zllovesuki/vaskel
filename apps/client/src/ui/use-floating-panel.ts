@@ -3,6 +3,7 @@ import {
   flip,
   offset,
   shift,
+  size,
   useFloating,
   type UseFloatingOptions,
 } from "@floating-ui/react";
@@ -17,11 +18,13 @@ export function useFloatingPanel({
   open,
   onOpenChange,
   gap,
+  fitHeight = false,
   reference,
 }: {
   open: boolean;
   onOpenChange: NonNullable<UseFloatingOptions["onOpenChange"]>;
   gap: number;
+  fitHeight?: boolean;
   /** A trigger rendered elsewhere, for panels that do not own theirs. */
   reference?: Element | null;
 }) {
@@ -35,7 +38,18 @@ export function useFloatingPanel({
     onOpenChange,
     placement: "bottom-end",
     whileElementsMounted: autoUpdate,
-    middleware: [offset(gap), flip(), shift({ padding: 12 })],
+    middleware: [
+      offset(gap),
+      flip(),
+      shift({ padding: 12 }),
+      fitHeight &&
+        size({
+          padding: 12,
+          apply({ availableHeight, elements }) {
+            elements.floating.style.maxHeight = `${Math.min(650, Math.max(0, availableHeight))}px`;
+          },
+        }),
+    ],
     ...(reference === undefined ? {} : { elements: { reference } }),
   });
   return {
