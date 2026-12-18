@@ -221,10 +221,13 @@ test("a DM keeps call controls when its stage is folded and when mobile Home hid
   await expect(
     player.getByRole("button", { name: "Leave", exact: true }),
   ).toBeVisible();
-  await summary.click();
+  await player.getByRole("link", { name: "Browser Host" }).click();
   await expect(devices).toBeVisible();
   await expect(player).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Camera", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Stop camera" })).toBeVisible();
+  await summary.click();
   await page
     .getByRole("button", { name: "Open conversations", exact: true })
     .click();
@@ -232,7 +235,14 @@ test("a DM keeps call controls when its stage is folded and when mobile Home hid
     player.getByRole("button", { name: "Leave", exact: true }),
   ).toBeVisible();
   await expect(devices).not.toBeVisible();
-  await player.getByRole("button", { name: "Leave", exact: true }).click();
+  await player.getByRole("button", { name: "Stop camera" }).click();
+  await expect(player.getByRole("button", { name: "Stop camera" })).toHaveCount(
+    0,
+  );
+  await player.getByRole("link", { name: "Open", exact: true }).click();
+  await expect(devices).toBeVisible();
+  await expect(player).toHaveCount(0);
+  await page.getByRole("button", { name: "Leave", exact: true }).click();
   await expect.poll(() => media.leaves.length).toBe(1);
   await expect(player).toHaveCount(0);
   expect(media.unexpected).toEqual([]);

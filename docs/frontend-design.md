@@ -259,8 +259,11 @@ The regular stage also offers deafen-self and device selection.
 Mount the stage from join start so pending/failed/reconnecting phases, Leave and
 Reconnect remain there. When no registered stage is visible, desktop uses a Home
 dock and phones a persistent mic/Open/Leave strip, including while Home is open.
-Mount one responsive background control surface. Route matching alone cannot
-hide it. Errors/transfer prompts remain within the owning surface.
+Mount only one background control surface. A matching route alone cannot hide it.
+Hiding the stage can leave outgoing video live, so the strip also offers Stop
+for each active camera or share. Returning to the call reveals the stage even
+when already on the correct route. Errors and transfer prompts remain within
+the owning surface.
 
 Selected screens can use in-tab picture-in-picture above the composer, never
 covering Send, with a named toggle and touch close control. It shares the

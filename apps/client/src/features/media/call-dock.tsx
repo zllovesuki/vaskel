@@ -1,6 +1,5 @@
-import { Link } from "@tanstack/react-router";
+import { CallLink } from "./call-link";
 import { Ellipsis, HeadphoneOff, Headphones } from "lucide-react";
-import { resourceLocation } from "@/client/routes/resource-location";
 import { useAccess } from "@/client/features/cache/access/context";
 import { useI18n } from "@/client/features/i18n/use-i18n";
 import {
@@ -56,14 +55,9 @@ export function CallDock() {
           ? state.error
             ? text(state.error)
             : t("media.callDisconnected")
-          : [
-              t("media.participantCount", {
-                count: formatNumber(participants.length),
-              }),
-              duration,
-            ]
-              .filter(Boolean)
-              .join(" · ");
+          : t("media.participantCount", {
+              count: formatNumber(participants.length),
+            });
   const room = state.room;
   return (
     <CallDockView label={t("media.nowPlaying")}>
@@ -73,15 +67,10 @@ export function CallDock() {
           <CallSummary
             surface="light"
             phase={state.phase}
-            render={(props) => (
-              <Link
-                {...props}
-                {...resourceLocation(room.owner, room.channelId)}
-                search={{}}
-              />
-            )}
+            render={(props) => <CallLink {...props} room={room} />}
             room={state.label}
             status={caption}
+            duration={state.phase === "active" ? duration : null}
             failed={state.phase === "error"}
           >
             <LeaveButton size="normal" />
@@ -108,7 +97,6 @@ export function CallDock() {
                       <button
                         type="button"
                         className={menuItemStyles}
-                        aria-pressed={state.deafened}
                         onClick={() => {
                           controller.setDeafened(!state.deafened);
                           close();

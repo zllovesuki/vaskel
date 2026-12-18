@@ -5,6 +5,23 @@
 @import "@vaskel/ui/components/styles.css";
 @import "@vaskel/ui/components/timeline.css";
 
+/* Keep a shared screen clear of the growing draft. On short displays,
+ * shrink the 16:9 picture and leave space for its caption and close button. */
+@utility above-composer {
+  top: --spacing(28);
+  @supports (anchor-name: --composer) {
+    top: auto;
+    bottom: min(
+      100dvh - 96px,
+      anchor(--composer top, calc(1rem + env(safe-area-inset-bottom, 0px)))
+    );
+    max-width: max(
+      100px,
+      (100dvh - anchor-size(--composer height, 0px) - 3rem) * 16 / 9
+    );
+  }
+}
+
 /*
  * Loading bones: one translucent ink fill that reads on the page, surface and
  * sidebar in both themes, breathing as a group so a waiting surface looks

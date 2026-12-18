@@ -3,6 +3,7 @@ import {
   useContext,
   useSyncExternalStore,
   type RefCallback,
+  type RefObject,
 } from "react";
 import type { MediaController } from "./controller/index";
 
@@ -11,6 +12,7 @@ export const MediaContext = createContext<MediaController | null>(null);
 export const MediaStageContext = createContext<{
   visible: boolean;
   ref: RefCallback<HTMLDivElement>;
+  reveal: RefObject<(() => void) | null>;
 } | null>(null);
 export function useMediaStage() {
   const stage = useContext(MediaStageContext);

@@ -1,8 +1,15 @@
-import { Suspense, useState, useEffect, useRef } from "react";
+import {
+  Suspense,
+  useState,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+} from "react";
 import { Outlet } from "@tanstack/react-router";
 import { PresenceVisibleContext } from "@/client/features/presence/context";
 import { useMediaQuery, WIDE_LAYOUT_QUERY } from "@/client/ui/media-query";
 import { useI18n } from "@/client/features/i18n/use-i18n";
+import { useMediaStage } from "@/client/features/media/context";
 import { NotificationCleanupNotice } from "@/client/features/notifications/cleanup-notice";
 import {
   workspaceGridStyles,
@@ -23,6 +30,23 @@ export function Workspace() {
   const closeNavigation = useRef<HTMLButtonElement>(null);
   const conversation = useRef<HTMLElement>(null);
   const wasMobileOpen = useRef(false);
+  const { reveal } = useMediaStage();
+  // Returning to a call can leave the URL unchanged. Reveal both layers
+  // that can hide a still-mounted call, even when Home covers a folded DM.
+  useImperativeHandle(
+    reveal,
+    () => () => {
+      setMobileOpen(false);
+      const call = conversation.current?.querySelector<HTMLDetailsElement>(
+        "details[data-direct-call]",
+      );
+      if (call) {
+        call.open = true;
+        call.querySelector("summary")?.focus();
+      }
+    },
+    [],
+  );
   useEffect(() => {
     if (mobileOpen) closeNavigation.current?.focus();
     else if (wasMobileOpen.current) {

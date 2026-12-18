@@ -1,5 +1,4 @@
-import { Link } from "@tanstack/react-router";
-import { resourceLocation } from "@/client/routes/resource-location";
+import { CallLink } from "./call-link";
 import { useI18n } from "@/client/features/i18n/use-i18n";
 import { buttonStyles } from "@vaskel/ui/components/control-styles";
 import { CallStrip, CallSummary } from "@vaskel/ui/components/call";
@@ -68,12 +67,7 @@ export function NowPlayingBar() {
         ? t("media.reconnecting")
         : state.phase === "error"
           ? t("media.callDisconnected")
-          : [
-              listed.join(", ") + (more > 0 ? ` +${formatNumber(more)}` : ""),
-              duration,
-            ]
-              .filter(Boolean)
-              .join(" · ");
+          : listed.join(", ") + (more > 0 ? ` +${formatNumber(more)}` : "");
   const room = state.room;
   return (
     <CallStrip label={t("media.nowPlaying")}>
@@ -83,27 +77,21 @@ export function NowPlayingBar() {
         <CallSummary
           surface="stage"
           phase={state.phase}
-          render={(props) => (
-            <Link
-              {...props}
-              {...resourceLocation(room.owner, room.channelId)}
-              search={{}}
-            />
-          )}
+          render={(props) => <CallLink {...props} room={room} />}
           room={state.label}
           status={caption}
+          duration={state.phase === "active" ? duration : null}
         >
-          {joined && <PrimaryToggles size="normal" only="microphone" />}
-          <Link
+          {joined && <PrimaryToggles size="normal" compact />}
+          <CallLink
             className={buttonStyles({
               variant: "stage",
               size: "small",
             })}
-            {...resourceLocation(room.owner, room.channelId)}
-            search={{}}
+            room={room}
           >
             {t("media.openRoom")}
-          </Link>
+          </CallLink>
           <LeaveButton size="normal" />
           <EnableAudioButton />
         </CallSummary>

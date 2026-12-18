@@ -1,6 +1,5 @@
-import { Link } from "@tanstack/react-router";
+import { CallLink } from "./call-link";
 import { SharePip, SharePipClose } from "@vaskel/ui/components/call";
-import { resourceLocation } from "@/client/routes/resource-location";
 import { useI18n } from "@/client/features/i18n/use-i18n";
 import { useMedia, useMediaStage } from "./context";
 import { MediaPlayback } from "./playback";
@@ -32,12 +31,11 @@ export function SharePictureInPicture() {
   const room = state.room;
   return (
     <SharePip
-      className="fixed right-4 bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] z-40 w-[min(280px,calc(100vw-32px))]"
+      className="fixed right-4 z-40 w-[min(280px,calc(100vw-32px))] above-composer"
       render={(props) => (
-        <Link
+        <CallLink
           {...props}
-          {...resourceLocation(room.owner, room.channelId)}
-          search={{}}
+          room={room}
           aria-label={t("media.pictureInPicture")}
         />
       )}

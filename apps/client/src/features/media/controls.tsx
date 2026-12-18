@@ -49,11 +49,11 @@ export function PrimaryToggles({
   surface = "stage",
   size = "tall",
   pending = false,
-  only,
+  compact = false,
 }: ToggleSurface & {
   pending?: boolean;
-  /** The phone strip has room for the microphone alone; the stage holds the rest. */
-  only?: "microphone";
+  /** The phone strip only offers video controls for sources already live. */
+  compact?: boolean;
 } = {}) {
   const { t } = useI18n();
   const look = { surface, size };
@@ -66,7 +66,7 @@ export function PrimaryToggles({
   const camera = session?.local.some((item) => item.source === "camera");
   const sharing = session?.local.some((item) => item.source === "screen_video");
   const micPending = state.pendingSources.includes("microphone");
-  const cameraPending = state.pendingSources.includes("camera");
+  const cameraPending = !camera && state.pendingSources.includes("camera");
   const sharePending = state.pendingSources.includes("screen_video");
   const micLabel = self?.muted
     ? t("media.mutedByOwner")
@@ -117,64 +117,59 @@ export function PrimaryToggles({
           self?.muted ||
           micPending
         }
-        aria-pressed={state.muted || Boolean(self?.muted)}
         onClick={controller.toggleMute}
       />
-      {only === undefined && (
-        <>
-          <Toggle
-            {...look}
-            state={
-              pending || cameraPending ? "pending" : camera ? "on" : "idle"
-            }
-            label={cameraLabel}
-            icon={
-              camera ? (
-                <Video className="size-5" aria-hidden="true" />
-              ) : (
-                <VideoOff className="size-5" aria-hidden="true" />
-              )
-            }
-            disabled={pending || (!canUseNetwork && !camera) || cameraPending}
-            aria-pressed={camera}
-            onClick={() =>
-              camera
-                ? void controller.stopSource("camera")
-                : void controller.startDevice("camera")
-            }
-          />
-          <Toggle
-            {...look}
-            state={
-              pending
-                ? "pending"
-                : self?.screenRevoked
-                  ? "locked"
-                  : sharePending
-                    ? "pending"
-                    : sharing
-                      ? "broadcast"
-                      : "idle"
-            }
-            label={shareLabel}
-            icon={<ScreenShare className="size-5" aria-hidden="true" />}
-            badge={
-              self?.screenRevoked ? <Lock className="size-2.5" /> : undefined
-            }
-            disabled={
-              pending ||
-              (!canUseNetwork && !sharing) ||
-              self?.screenRevoked ||
-              sharePending
-            }
-            aria-pressed={sharing}
-            onClick={() =>
-              sharing
-                ? void controller.stopSource("screen_video")
-                : controller.shareScreen()
-            }
-          />
-        </>
+      {(!compact || camera) && (
+        <Toggle
+          {...look}
+          state={pending || cameraPending ? "pending" : camera ? "on" : "idle"}
+          label={cameraLabel}
+          icon={
+            camera ? (
+              <Video className="size-5" aria-hidden="true" />
+            ) : (
+              <VideoOff className="size-5" aria-hidden="true" />
+            )
+          }
+          disabled={pending || (!canUseNetwork && !camera) || cameraPending}
+          onClick={() =>
+            camera
+              ? void controller.stopSource("camera")
+              : void controller.startDevice("camera")
+          }
+        />
+      )}
+      {(!compact || sharing) && (
+        <Toggle
+          {...look}
+          state={
+            pending
+              ? "pending"
+              : self?.screenRevoked
+                ? "locked"
+                : sharePending
+                  ? "pending"
+                  : sharing
+                    ? "broadcast"
+                    : "idle"
+          }
+          label={shareLabel}
+          icon={<ScreenShare className="size-5" aria-hidden="true" />}
+          badge={
+            self?.screenRevoked ? <Lock className="size-2.5" /> : undefined
+          }
+          disabled={
+            pending ||
+            (!canUseNetwork && !sharing) ||
+            self?.screenRevoked ||
+            sharePending
+          }
+          onClick={() =>
+            sharing
+              ? void controller.stopSource("screen_video")
+              : controller.shareScreen()
+          }
+        />
       )}
     </>
   );
@@ -198,7 +193,6 @@ export function DeafenToggle() {
           <Headphones className="size-5" aria-hidden="true" />
         )
       }
-      aria-pressed={state.deafened}
       onClick={() => controller.setDeafened(!state.deafened)}
     />
   );

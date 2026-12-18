@@ -152,7 +152,7 @@ export function Composer({
     !editable || !canSend || files.length >= MESSAGE_ATTACHMENT_LIMIT;
   return (
     <div
-      className={composerFrameStyles}
+      className={`${composerFrameStyles} [anchor-name:--composer]`}
       data-composer
       onDragEnter={(event) => {
         if (attachDisabled || !dragCarriesFiles(event.dataTransfer.types))

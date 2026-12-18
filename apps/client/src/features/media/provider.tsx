@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -57,8 +58,9 @@ export default function MediaProvider({ children }: { children: ReactNode }) {
       setStageVisible(false);
     };
   }, []);
+  const reveal = useRef<(() => void) | null>(null);
   const stage = useMemo(
-    () => ({ visible: stageVisible, ref: stageRef }),
+    () => ({ visible: stageVisible, ref: stageRef, reveal }),
     [stageVisible, stageRef],
   );
   useEffect(() => {
