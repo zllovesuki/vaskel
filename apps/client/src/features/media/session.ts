@@ -478,6 +478,16 @@ export class MediaSession {
     if (self.deafened || (old && self.controlVersion > old.controlVersion + 1))
       this.possibleDeafenVersion = self.controlVersion;
     this.snapshot = snapshot;
+    if (
+      this.selectedScreen &&
+      !snapshot.participants.some((p) =>
+        p.publications.some(
+          (pub) =>
+            pub.id === this.selectedScreen && pub.source === "screen_video",
+        ),
+      )
+    )
+      this.selectedScreen = null;
     this.reconcile();
     this.setMuted(this.muted);
     if (self.muted && !old?.muted)

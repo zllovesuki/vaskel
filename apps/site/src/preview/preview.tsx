@@ -53,6 +53,7 @@ export function Preview() {
     () => new Set<Room>(["memes", "shirasu"]),
   );
   const [navigationOpen, setNavigationOpen] = useState(false);
+  const [pictureInPicture, setPictureInPicture] = useState(true);
   const [general, setGeneral] = useState<Message[]>(transcripts.general);
   const [entering, setEntering] = useState(() => new Set<string>());
   const [typing, setTyping] = useState<PersonKey | null>(null);
@@ -90,11 +91,14 @@ export function Preview() {
 
   return (
     <section
-      className={`ws ${workspaceGridStyles} relative`}
+      className={`ws ${workspaceGridStyles} relative max-sm:flex max-sm:flex-col`}
       lang={language}
       data-navigation-open={navigationOpen ? "true" : undefined}
       aria-label="Preview of vaskel: Home on the left, the room on the right. Choose a room or a person to open it."
     >
+      {(!onStage || navigationOpen) && (
+        <NowPlayingBar language={language} go={go} />
+      )}
       <Home
         language={language}
         room={room}
@@ -104,7 +108,6 @@ export function Preview() {
         showDock={!onStage}
       />
       <div className={`ws-main ${workspaceMainStyles} relative`}>
-        {!onStage && <NowPlayingBar language={language} go={go} />}
         {room === "general" && (
           <TextRoom
             language={language}
@@ -137,11 +140,19 @@ export function Preview() {
           <Stage
             language={language}
             openNavigation={openNavigation}
-            leaveStage={() => go("general")}
+            pictureInPicture={pictureInPicture}
+            togglePicture={() => setPictureInPicture(!pictureInPicture)}
           />
         )}
-        {!onStage && <SharePip language={language} go={go} />}
       </div>
+      {(!onStage || navigationOpen) && pictureInPicture && (
+        <SharePip
+          language={language}
+          go={go}
+          phoneOnly={onStage}
+          close={() => setPictureInPicture(false)}
+        />
+      )}
     </section>
   );
 }

@@ -245,10 +245,16 @@ the verification tab continues to Join.
 
 ## Calls
 
-Voice rooms fill the dark stage; DMs have an initially open collapsible stage
-above text. Screens occupy the main surface, cameras use tiles, and participant
-chips show locally calculated speaking rings. Controls provide mic, camera,
-share, deafen-self, devices and Leave.
+Voice rooms fill the dark stage. DMs have an initially open collapsible stage
+above text. A selected screen takes priority. With one remote camera and no
+share, give that camera the main surface and keep self-view small. Participant
+chips show locally calculated speaking rings.
+
+Viewers can expand any displayed camera or share to fit the window without
+cropping. Expansion follows a live device switch and closes when the source
+disappears. It changes only the viewer's layout and leaves screen selection and
+audio alone. Keep mic, camera, share and Leave within reach in the viewer.
+The regular stage also offers deafen-self and device selection.
 
 Mount the stage from join start so pending/failed/reconnecting phases, Leave and
 Reconnect remain there. When no registered stage is visible, desktop uses a Home

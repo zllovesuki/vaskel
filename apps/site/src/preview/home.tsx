@@ -217,7 +217,11 @@ export function Home({
           </nav>
         </HomeSection>
       </div>
-      {showDock && <CallDock language={language} go={go} />}
+      {showDock && (
+        <div className="hidden sm:block">
+          <CallDock language={language} go={go} />
+        </div>
+      )}
     </aside>
   );
 }

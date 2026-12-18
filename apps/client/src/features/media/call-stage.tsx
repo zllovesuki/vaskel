@@ -23,8 +23,7 @@ import {
   PrimaryToggles,
 } from "./controls";
 import { useCallDuration, useParticipantNames } from "./call-hooks";
-import { MediaPlayback } from "./playback";
-
+import { CallVideo } from "./call-video";
 import { CallParticipant } from "./call-participant";
 
 /**
@@ -39,8 +38,8 @@ export function CallStage({
   canModerate = false,
 }: {
   title: string;
-  /** The circle name, or the direct-message label. */
-  context: string;
+  /** A voice room shows its circle. A DM already has a call summary. */
+  context?: string;
   canModerate?: boolean;
 }) {
   const { t, formatNumber } = useI18n();
@@ -50,7 +49,7 @@ export function CallStage({
   const session = state.session;
   const snapshot = session?.snapshot ?? null;
   const names = useParticipantNames(snapshot);
-  const duration = useCallDuration(state.joinedAt);
+  const duration = useCallDuration(context ? state.joinedAt : null);
   const participants = snapshot?.participants ?? [];
   const joined = state.phase === "active" || state.phase === "reconnecting";
   const screens = participants
@@ -67,14 +66,15 @@ export function CallStage({
           name: names.get(p.userId) ?? t("media.member"),
         })),
     );
-  // A new sharer takes the surface when nothing was selected.
-  const knownScreens = useRef<string>("");
+  // Only auto-open a new share. Don't reopen a dismissed one or take over
+  // with another existing share when the selected one stops.
+  const knownScreens = useRef<string[]>([]);
   useEffect(() => {
-    const ids = screens.map((screen) => screen.id).join(",");
-    if (ids === knownScreens.current) return;
-    knownScreens.current = ids;
-    const first = screens[0];
-    if (first && !session?.selectedScreen) controller.selectScreen(first.id);
+    const added = screens.find(
+      (screen) => !knownScreens.current.includes(screen.id),
+    );
+    knownScreens.current = screens.map((screen) => screen.id);
+    if (added && !session?.selectedScreen) controller.selectScreen(added.id);
   }, [screens, session?.selectedScreen, controller]);
   const selected = session?.remote.find(
     (item) => item.publication.id === session?.selectedScreen,
@@ -82,43 +82,43 @@ export function CallStage({
   const localScreen = session?.local.find(
     (item) => item.source === "screen_video",
   );
+  const localCamera = session?.local.find((item) => item.source === "camera");
   const cameras = participants.flatMap((participant) => {
-    const own = participant.id === session?.participantId;
-    const stream = own
-      ? session?.local.find((item) => item.source === "camera")
-      : session?.remote.find(
-          (item) =>
-            item.publication.participantId === participant.id &&
-            item.publication.source === "camera",
-        );
-    return stream ? [{ participant, stream: stream.stream, own }] : [];
+    const camera = session?.remote.find(
+      ({ publication }) =>
+        publication.participantId === participant.id &&
+        publication.source === "camera",
+    );
+    return camera
+      ? [
+          {
+            ...camera,
+            name: names.get(participant.userId) ?? t("media.member"),
+          },
+        ]
+      : [];
   });
+  const primary = !selected && !localScreen && cameras.length <= 1;
+  const self = participants.find((p) => p.id === session?.participantId);
+  const sharer = screens.find((s) => s.id === session?.selectedScreen);
   const count = participants.length;
   return (
     <Stage ref={stageRef}>
-      <StageHeader
-        phase={state.phase}
-        title={title}
-        context={context}
-        status={
-          state.phase === "joining"
-            ? t("media.joining")
-            : state.phase === "error"
-              ? t("media.callDisconnected")
-              : t("media.participantCount", { count: formatNumber(count) })
-        }
-        duration={duration || undefined}
-      >
-        {joined && (
-          <PipToggle
-            label={t("media.pictureInPicture")}
-            aria-pressed={state.pictureInPicture}
-            onClick={() =>
-              controller.setPictureInPicture(!state.pictureInPicture)
-            }
-          />
-        )}
-      </StageHeader>
+      {context && (
+        <StageHeader
+          phase={state.phase}
+          title={title}
+          context={context}
+          status={
+            state.phase === "joining"
+              ? t("media.joining")
+              : state.phase === "error"
+                ? t("media.callDisconnected")
+                : t("media.participantCount", { count: formatNumber(count) })
+          }
+          duration={duration || undefined}
+        />
+      )}
       {snapshot && <RoomBlockNotice snapshot={snapshot} active />}
       <StageBody>
         {(screens.length > 0 || localScreen) && (
@@ -137,44 +137,67 @@ export function CallStage({
                   )
                 }
               >
-                {screen.name}
+                {screen.id === sharer?.id
+                  ? screen.name
+                  : t("media.viewScreen", { name: screen.name })}
               </ScreenChip>
             ))}
+            {sharer && (
+              <PipToggle
+                label={t("media.pictureInPicture")}
+                description={t("media.keepScreenHint")}
+                aria-pressed={state.pictureInPicture}
+                onClick={() =>
+                  controller.setPictureInPicture(!state.pictureInPicture)
+                }
+              />
+            )}
           </ScreenChips>
         )}
-        {selected && (
+        {selected && sharer && (
           <StageScreen>
-            <MediaPlayback
+            <CallVideo
+              key={sharer.id}
+              size="screen"
               stream={selected.stream}
-              label={t("media.sharedScreen")}
+              label={t("media.personScreen", { name: sharer.name })}
             />
           </StageScreen>
         )}
         {localScreen && (
           <div className="mb-3 max-w-xs">
-            <MediaPlayback
+            <CallVideo
               stream={localScreen.stream}
               label={t("media.yourSharedScreen")}
-              local
             />
           </div>
         )}
-        {cameras.length > 0 && (
-          <div className="mb-3 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(200px,1fr))]">
-            {cameras.map(({ participant, stream, own }) => (
-              <div key={participant.id} className="min-w-0">
-                <MediaPlayback
-                  stream={stream}
-                  label={t("media.personCamera", {
-                    name: names.get(participant.userId) ?? t("media.member"),
-                  })}
-                  local={own}
-                />
-                <p className="mt-1 truncate text-caption text-stage-muted">
-                  {names.get(participant.userId) ?? t("media.member")}
-                </p>
-              </div>
+        {(cameras.length > 0 || localCamera) && (
+          <div
+            className={`mb-3 grid gap-2 ${
+              primary
+                ? `h-full max-h-[62dvh] grid-rows-[minmax(0,1fr)] ${cameras.length && localCamera ? "grid-cols-[1fr_clamp(76px,24%,200px)]" : "grid-cols-1"}`
+                : "[grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))]"
+            }`}
+          >
+            {cameras.map(({ publication, stream, name }) => (
+              <CallVideo
+                key={publication.id}
+                stream={stream}
+                label={t("media.personCamera", { name })}
+                caption={name}
+                size={primary ? "main" : "tile"}
+              />
             ))}
+            {localCamera && self && (
+              <CallVideo
+                key={self.generation}
+                stream={localCamera.stream}
+                label={t("media.yourCamera")}
+                caption={t("workspace.you")}
+                size={primary && !cameras.length ? "main" : "tile"}
+              />
+            )}
           </div>
         )}
         {state.phase === "joining" ? (

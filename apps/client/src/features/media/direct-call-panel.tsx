@@ -6,6 +6,7 @@ import { useMedia } from "./context";
 import { CallStage } from "./call-stage";
 import { CallSetupNotice } from "./call-setup-notice";
 import { sameRoom } from "./protocol";
+import { useCallDuration } from "./call-hooks";
 
 /** A DM keeps its transcript while the same call stage can be opened or folded. */
 export function DirectCallPanel({
@@ -17,15 +18,21 @@ export function DirectCallPanel({
 }) {
   const { t, formatNumber } = useI18n();
   const { state } = useMedia();
+  const here = sameRoom(state.room, room) && state.phase !== "idle";
+  const duration = useCallDuration(here ? state.joinedAt : null);
   // Mounted from the first moment of a join, so joining and failed phases show
   // on the stage above the transcript rather than in the background controls.
-  if (!sameRoom(state.room, room) || state.phase === "idle")
+  if (!here)
     // With no call to show, this slot explains why the header's Join is off.
     return state.configured === false ? (
       <CallSetupNotice className={`${stripStyles} [&>p]:max-w-[70ch]`} />
     ) : null;
   return (
-    <details open className="group/direct-call shrink-0 border-b border-line">
+    <details
+      open
+      data-direct-call
+      className="group/direct-call shrink-0 border-b border-line"
+    >
       <summary className="flex min-h-target cursor-pointer list-none items-center gap-2 px-page-gutter py-1.5 text-caption font-semibold hover:bg-wash active:bg-press">
         <ChevronDown
           className="size-4 -rotate-90 transition-transform group-open/direct-call:rotate-0"
@@ -43,9 +50,14 @@ export function DirectCallPanel({
                   ),
                 })}
         </span>
+        {duration && (
+          <span className="ml-auto font-normal text-muted tabular-nums">
+            {duration}
+          </span>
+        )}
       </summary>
-      <div className="flex h-[min(42dvh,420px)] min-h-48 flex-col">
-        <CallStage title={title} context={t("chat.directConversation")} />
+      <div className="flex h-[min(42dvh,420px)] min-h-36 flex-col">
+        <CallStage title={title} />
       </div>
     </details>
   );

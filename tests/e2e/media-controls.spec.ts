@@ -92,7 +92,7 @@ test("a failed join exposes recovery on the same room page and preserves its com
   media.mode = "joined";
   await stage.getByRole("button", { name: "Reconnect", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Picture in picture", exact: true }),
+    page.getByRole("button", { name: "Devices", exact: true }),
   ).toBeVisible();
   await expect(player).toHaveCount(0);
   expect(media.joins).toHaveLength(2);
@@ -205,16 +205,16 @@ test("a DM keeps call controls when its stage is folded and when mobile Home hid
     name: "Current call",
     exact: true,
   });
-  const stageToggle = page.getByRole("button", {
-    name: "Picture in picture",
+  const devices = page.getByRole("button", {
+    name: "Devices",
     exact: true,
   });
   const summary = page.locator("summary").filter({ hasText: "Call" });
-  await expect(stageToggle).toBeVisible();
+  await expect(devices).toBeVisible();
   await expect(player).toHaveCount(0);
   await expect(page.locator("textarea")).toBeVisible();
   await summary.click();
-  await expect(stageToggle).not.toBeVisible();
+  await expect(devices).not.toBeVisible();
   await expect(
     player.getByRole("button", { name: "Unmute", exact: true }),
   ).toBeVisible();
@@ -222,7 +222,7 @@ test("a DM keeps call controls when its stage is folded and when mobile Home hid
     player.getByRole("button", { name: "Leave", exact: true }),
   ).toBeVisible();
   await summary.click();
-  await expect(stageToggle).toBeVisible();
+  await expect(devices).toBeVisible();
   await expect(player).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await page
@@ -231,9 +231,67 @@ test("a DM keeps call controls when its stage is folded and when mobile Home hid
   await expect(
     player.getByRole("button", { name: "Leave", exact: true }),
   ).toBeVisible();
-  await expect(stageToggle).not.toBeVisible();
+  await expect(devices).not.toBeVisible();
   await player.getByRole("button", { name: "Leave", exact: true }).click();
   await expect.poll(() => media.leaves.length).toBe(1);
   await expect(player).toHaveCount(0);
   expect(media.unexpected).toEqual([]);
+});
+
+test.describe("touch calls", () => {
+  test.use({ hasTouch: true });
+  test("a portrait camera fits the DM and expands without changing capture", async ({
+    app,
+    page,
+  }) => {
+    const media = await syntheticMedia(page, app, app.member, app.dm, "joined");
+    await app.open(page, app.member, roomPath(app.dm));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Join call", exact: true }).tap();
+    await page.getByRole("button", { name: "Camera", exact: true }).tap();
+    const video = page.locator("video");
+    await expect(video).toHaveJSProperty("paused", false);
+    const track = await video.evaluateHandle(async (v: HTMLVideoElement) => {
+      const [track] = (v.srcObject as MediaStream).getVideoTracks();
+      await track!.applyConstraints({
+        width: { exact: 360 },
+        height: { exact: 640 },
+      });
+      return track!;
+    });
+    const expand = page.getByRole("button", { name: "Expand Your camera" });
+    await expect(expand).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole("button", { name: "Picture in picture" }),
+    ).toHaveCount(0);
+    await expand.tap();
+    const viewer = page.getByRole("dialog", { name: "Your camera" });
+    await expect(viewer.getByRole("button", { name: "Close" })).toBeFocused();
+    await expect(
+      viewer.getByRole("button", { name: "Stop camera" }),
+    ).toBeVisible();
+    await expect(viewer.getByRole("button", { name: "Leave" })).toBeVisible();
+    await expect(viewer.locator("video")).toHaveCSS("object-fit", "contain");
+    await expect
+      .poll(() => video.evaluate((v) => v.clientHeight))
+      .toBeGreaterThan((390 * 16) / 9);
+    await page.keyboard.press("Escape");
+    await expect(expand).toBeFocused();
+    await expect
+      .poll(() =>
+        video.evaluate(
+          (v: HTMLVideoElement, original) =>
+            (v.srcObject as MediaStream)?.getVideoTracks()[0] === original,
+          track,
+        ),
+      )
+      .toBe(true);
+    await page.keyboard.press("Enter");
+    await viewer.getByRole("button", { name: "Stop camera" }).tap();
+    await expect(viewer).toHaveCount(0);
+    expect(await track.evaluate((t) => t.readyState)).toBe("ended");
+    await page.getByRole("button", { name: "Leave", exact: true }).tap();
+    await expect.poll(() => media.leaves.length).toBe(1);
+    expect(media.unexpected).toEqual([]);
+  });
 });

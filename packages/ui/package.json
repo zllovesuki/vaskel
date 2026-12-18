@@ -16,6 +16,7 @@
     "./components/home": "./src/components/home.tsx",
     "./components/room": "./src/components/room.tsx",
     "./components/call": "./src/components/call.tsx",
+    "./components/dialog": "./src/components/dialog.tsx",
     "./language": "./src/language.ts",
     "./brand": "./src/brand.ts",
     "./brand-vite": "./tools/brand-vite.ts",

@@ -131,7 +131,7 @@ test("call hints and inbox reconnect refresh participation without leaving or re
   await app.open(page, app.member, roomPath(room));
   await page.getByRole("button", { name: "Join call", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Picture in picture", exact: true }),
+    page.getByRole("button", { name: "Devices", exact: true }),
   ).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => Boolean(window.uiMediaReceiver)))
@@ -251,7 +251,7 @@ test("synthetic hidden visibility defers directory hints while call refresh cont
   await app.open(page, app.member, roomPath(room));
   await page.getByRole("button", { name: "Join call", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Picture in picture", exact: true }),
+    page.getByRole("button", { name: "Devices", exact: true }),
   ).toBeVisible();
   await expect.poll(() => pendingDirectory.size).toBe(0);
   const before = directoryRequests;
@@ -321,7 +321,7 @@ test("optional account event and presence outages preserve an active call and te
   await app.open(page, app.member, roomPath(room));
   await page.getByRole("button", { name: "Join call", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Picture in picture", exact: true }),
+    page.getByRole("button", { name: "Devices", exact: true }),
   ).toBeVisible();
   await page
     .locator(`a[href="${roomPath(app.circle)}"]`)

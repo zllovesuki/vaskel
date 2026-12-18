@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { buttonStyles } from "@vaskel/ui/components/control-styles";
 import {
+  ExpandableVideo,
   LeaveButton,
   ParticipantChip,
   ParticipantList,
@@ -325,12 +326,17 @@ export function TextRoom({
 export function Stage({
   language,
   openNavigation,
-  leaveStage,
+  pictureInPicture,
+  togglePicture,
 }: {
   language: Language;
   openNavigation: () => void;
-  leaveStage: () => void;
+  pictureInPicture: boolean;
+  togglePicture: () => void;
 }) {
+  const title = t(language, "media.personScreen", {
+    name: people[call.sharer].name,
+  });
   return (
     <>
       <RoomHeader
@@ -354,22 +360,30 @@ export function Stage({
             count: call.participants.length,
           })}
           duration={call.duration}
-        >
-          <PipToggle
-            label={t(language, "media.pictureInPicture")}
-            aria-pressed={false}
-            onClick={leaveStage}
-          />
-        </StageHeader>
+        />
         <StageBody>
           <ScreenChips label={t(language, "media.screens")}>
             <ScreenChip selected inert>
               {people[call.sharer].name}
             </ScreenChip>
+            <PipToggle
+              label={t(language, "media.pictureInPicture")}
+              description={t(language, "media.keepScreenHint")}
+              aria-pressed={pictureInPicture}
+              onClick={togglePicture}
+            />
           </ScreenChips>
           <StageScreen>
-            <div className="share big">
-              <Terminal />
+            <div className="big">
+              <ExpandableVideo
+                title={title}
+                expandLabel={t(language, "media.expandVideo", { label: title })}
+                closeLabel={t(language, "common.close")}
+                size="screen"
+                controls={<PreviewControls language={language} expanded />}
+              >
+                <Terminal />
+              </ExpandableVideo>
             </div>
           </StageScreen>
           <ParticipantList label={t(language, "media.atTheTable")}>
@@ -402,22 +416,38 @@ export function Stage({
             })}
           </ParticipantList>
         </StageBody>
-        <StageControls inert>
-          <Toggle
-            state="on"
-            label={t(language, "media.mute")}
-            icon={<Mic className="size-5" aria-hidden="true" />}
-          />
-          <Toggle
-            state="idle"
-            label={t(language, "media.camera")}
-            icon={<VideoOff className="size-5" aria-hidden="true" />}
-          />
-          <Toggle
-            state="idle"
-            label={t(language, "media.shareScreen")}
-            icon={<ScreenShare className="size-5" aria-hidden="true" />}
-          />
+        <PreviewControls language={language} />
+      </StageView>
+    </>
+  );
+}
+
+function PreviewControls({
+  language,
+  expanded = false,
+}: {
+  language: Language;
+  expanded?: boolean;
+}) {
+  return (
+    <StageControls inert>
+      <Toggle
+        state="on"
+        label={t(language, "media.mute")}
+        icon={<Mic className="size-5" aria-hidden="true" />}
+      />
+      <Toggle
+        state="idle"
+        label={t(language, "media.camera")}
+        icon={<VideoOff className="size-5" aria-hidden="true" />}
+      />
+      <Toggle
+        state="idle"
+        label={t(language, "media.shareScreen")}
+        icon={<ScreenShare className="size-5" aria-hidden="true" />}
+      />
+      {!expanded && (
+        <>
           <Toggle
             state="idle"
             label={t(language, "media.deafenSelf")}
@@ -428,9 +458,9 @@ export function Stage({
             label={t(language, "media.devices")}
             icon={<Settings2 className="size-5" aria-hidden="true" />}
           />
-          <LeaveButton label={t(language, "media.leave")} />
-        </StageControls>
-      </StageView>
-    </>
+        </>
+      )}
+      <LeaveButton label={t(language, "media.leave")} />
+    </StageControls>
   );
 }

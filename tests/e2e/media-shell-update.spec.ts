@@ -79,7 +79,7 @@ test("a shell update waits for acceptance, then resumes the muted call without r
     "before-update",
   );
   await expect(
-    page.getByRole("button", { name: "Picture in picture", exact: true }),
+    page.getByRole("button", { name: "Devices", exact: true }),
   ).toBeVisible();
   expect(media.joins).toHaveLength(1);
   expect(media.leaves).toHaveLength(0);

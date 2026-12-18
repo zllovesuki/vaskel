@@ -127,6 +127,41 @@ for (const clipboard of ["denied", "missing"] as const) {
   });
 }
 
+test("the preview expands a shared screen and keeps it in view only when selected", async ({
+  page,
+}) => {
+  await page.goto(origin);
+  const preview = page.locator(".ws");
+  const expand = preview.getByRole("button", { name: "Expand s0ren’s screen" });
+  await expand.click();
+  const dialog = page.getByRole("dialog", { name: "s0ren’s screen" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(expand).toBeFocused();
+  await preview.getByRole("button", { name: "general", exact: true }).click();
+  await preview
+    .getByRole("button", { name: "Hide picture in picture" })
+    .click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await preview.getByRole("button", { name: "Open", exact: true }).click();
+  const toggle = preview.getByRole("button", {
+    name: "Picture in picture",
+    exact: true,
+  });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expand.click();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(expand).toBeFocused();
+  await preview.getByRole("button", { name: "Open conversations" }).click();
+  await expect(
+    preview.getByRole("button", { name: "Hide picture in picture" }),
+  ).toBeVisible();
+  await preview.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(expand).toBeVisible();
+});
+
 test("the development page mounts without a hydration error", async ({
   page,
 }) => {

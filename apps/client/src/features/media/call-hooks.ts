@@ -11,10 +11,15 @@ const subscribeClock = (listener: () => void) => {
   return () => clearInterval(timer);
 };
 const seconds = () => Math.floor(Date.now() / 1000);
+const idleClock = () => () => {};
 
 /** Elapsed time since the call became active, ticking once a second. */
 export function useCallDuration(joinedAt: number | null): string | null {
-  const now = useSyncExternalStore(subscribeClock, seconds, seconds);
+  const now = useSyncExternalStore(
+    joinedAt === null ? idleClock : subscribeClock,
+    seconds,
+    seconds,
+  );
   return joinedAt === null ? null : formatDuration(now * 1000 - joinedAt);
 }
 

@@ -135,7 +135,7 @@
     overflow: hidden;
     position: relative;
   }
-  .share.big {
+  .ws .big {
     max-width: 704px;
     margin-inline: auto;
   }
@@ -334,10 +334,14 @@
     .ws[data-navigation-open="true"] .ws-side {
       overflow-y: auto;
     }
-    .share.big .term {
+    .big .term {
       font-size: 8px;
       line-height: 1.4;
       padding: 6px 8px;
     }
+  }
+  .big dialog .term {
+    font-size: clamp(12px, min(3vw, 3.4dvh), 28px);
+    overflow: auto;
   }
 }

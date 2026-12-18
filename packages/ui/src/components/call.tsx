@@ -1,13 +1,15 @@
-import type { ComponentProps, ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import {
   HeadphoneOff,
   LogOut,
+  Maximize2,
   MicOff,
   Monitor,
   PictureInPicture2,
   X,
 } from "lucide-react";
 import { Avatar, type Hue } from "./avatar";
+import { ModalDialog } from "./dialog";
 import {
   buttonStyles,
   controlMotionStyles,
@@ -202,6 +204,7 @@ export function CallSummary({
   render,
   room,
   status,
+  duration,
   failed = false,
   children,
 }: {
@@ -211,6 +214,7 @@ export function CallSummary({
   render: Render;
   room: string;
   status: string;
+  duration?: string | null;
   failed?: boolean;
   children?: ReactNode;
 }) {
@@ -220,15 +224,15 @@ export function CallSummary({
       className={
         light
           ? "flex items-center gap-2"
-          : "flex items-center gap-x-2 px-3 py-1.5"
+          : "flex flex-wrap items-center gap-2 px-3 py-1.5"
       }
     >
       <PhaseDot phase={phase} surface={surface} />
-      <div className="min-w-0 flex-1 leading-snug">
+      <div className={`${light ? "min-w-0" : "min-w-16"} flex-1 leading-snug`}>
         {render({
           className: light
             ? "block truncate text-ui font-semibold text-ink no-underline hover:underline"
-            : "text-ui font-semibold text-stage-ink no-underline hover:underline",
+            : "block truncate text-ui font-semibold text-stage-ink no-underline hover:underline",
           children: room,
         })}
         <p
@@ -237,9 +241,9 @@ export function CallSummary({
               ? `truncate text-caption ${failed ? "text-error" : "text-muted"}`
               : "truncate text-caption text-stage-muted tabular-nums"
           }
-          role="status"
         >
-          {status}
+          <span role="status">{status}</span>
+          {duration && <span> · {duration}</span>}
         </p>
       </div>
       {children}
@@ -357,11 +361,12 @@ export function StageHeader({
   );
 }
 
-/** Sends the shared screen to a corner of the tab, or brings it back. */
+/** Controls whether a selected screen stays visible away from the call. */
 export function PipToggle({
   label,
+  description,
   ...props
-}: { label: string } & Omit<
+}: { label: string; description: string } & Omit<
   ComponentProps<"button">,
   "children" | "className"
 >) {
@@ -373,11 +378,12 @@ export function PipToggle({
         size: "small",
         className: "ml-auto",
       })}
-      aria-label={label}
+      title={description}
+      aria-description={description}
       {...props}
     >
       <PictureInPicture2 className="size-4" aria-hidden="true" />
-      <span className="hidden sm:inline">{label}</span>
+      {label}
     </button>
   );
 }
@@ -404,7 +410,7 @@ export function ScreenChips({
     <div className="mb-2.5 flex flex-wrap items-center gap-2">
       <span className="flex items-center gap-1.5 text-caption text-stage-muted">
         <Monitor className="size-4" aria-hidden="true" />
-        {label}
+        <span className="max-sm:sr-only">{label}</span>
       </span>
       {children}
       {note !== undefined && (
@@ -428,19 +434,82 @@ export function ScreenChip({
     <button
       type="button"
       aria-pressed={selected}
-      className={`inline-flex min-h-target items-center rounded-full border px-3 text-caption font-semibold ${controlMotionStyles} ${selected ? "border-stage-ink bg-stage-ink text-stage" : `border-stage-line text-stage-ink ${stageWashStyles}`}`}
+      className={`inline-flex min-h-target max-w-full items-center rounded-full border px-3 text-caption font-semibold ${controlMotionStyles} ${selected ? "border-stage-ink bg-stage-ink text-stage" : `border-stage-line text-stage-ink ${stageWashStyles}`}`}
       {...props}
     >
-      {children}
+      <span className="truncate">{children}</span>
     </button>
   );
 }
 
 /** Where the selected shared screen plays. */
 export function StageScreen({ children }: { children: ReactNode }) {
+  return <div className="mx-auto mb-3 max-w-5xl">{children}</div>;
+}
+
+/** Keep the opener in place for focus restoration, with one copy of the picture. */
+export function ExpandableVideo({
+  title,
+  expandLabel,
+  closeLabel,
+  caption,
+  size = "tile",
+  controls,
+  children,
+}: {
+  title: string;
+  expandLabel: string;
+  closeLabel: string;
+  caption?: string | undefined;
+  size?: "main" | "tile" | "screen" | undefined;
+  controls?: ReactNode;
+  children: ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const dimensions = {
+    main: "min-h-0 flex-1",
+    tile: "aspect-video max-h-[40dvh]",
+    screen: "aspect-video max-h-[56dvh]",
+  };
   return (
-    <div className="mx-auto mb-3 max-w-5xl [&_video]:max-h-[56dvh]">
-      {children}
+    <div
+      className={
+        size === "main" ? "flex h-full min-h-0 min-w-0 flex-col" : "min-w-0"
+      }
+    >
+      <div
+        className={`relative w-full overflow-hidden rounded-lg bg-stage-raised ${dimensions[size]}`}
+      >
+        {!expanded && children}
+        <button
+          type="button"
+          className="group/video absolute inset-0 cursor-zoom-in rounded-lg focus-visible:-outline-offset-2"
+          aria-label={expandLabel}
+          aria-haspopup="dialog"
+          title={expandLabel}
+          onClick={() => setExpanded(true)}
+        >
+          <span className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-stage/75 text-stage-ink group-hover/video:bg-stage">
+            <Maximize2 className="size-4" aria-hidden="true" />
+          </span>
+        </button>
+      </div>
+      {caption && (
+        <p className="mt-1 truncate text-caption text-stage-muted">{caption}</p>
+      )}
+      {expanded && (
+        <ModalDialog
+          layout="stage"
+          title={title}
+          closeLabel={closeLabel}
+          close={() => setExpanded(false)}
+        >
+          <div className="flex size-full min-h-0 flex-col">
+            <div className="relative min-h-0 flex-1">{children}</div>
+            {controls}
+          </div>
+        </ModalDialog>
+      )}
     </div>
   );
 }
@@ -513,7 +582,7 @@ export function StageControls({
 }: Omit<ComponentProps<"div">, "className">) {
   return (
     <div
-      className="flex flex-wrap items-center justify-center gap-2.5 border-t border-stage-line px-4 py-3 sm:px-5"
+      className="flex shrink-0 flex-wrap items-center justify-center gap-1.5 border-t border-stage-line px-2 py-2 sm:gap-2.5 sm:px-5 sm:py-3"
       {...props}
     >
       {children}

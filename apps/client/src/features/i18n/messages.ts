@@ -107,6 +107,9 @@ type ParameterizedMessages = {
   "media.peopleHere": { count: string; total: number };
   "media.yourName": { name: string };
   "media.personCamera": { name: string };
+  "media.expandVideo": { label: string };
+  "media.personScreen": { name: string };
+  "media.viewScreen": { name: string };
   "media.managePerson": { name: string };
   "media.voiceChannelName": { name: string };
   "files.actionsFor": { name: string };

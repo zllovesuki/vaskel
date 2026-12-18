@@ -2,6 +2,7 @@ import type { Page, Route } from "@playwright/test";
 import {
   AckMediaRequestSchema,
   PublishMediaRequestSchema,
+  UnpublishMediaRequestSchema,
   JoinMediaRequestSchema,
   ResumeMediaRequestSchema,
   LeaveMediaRequestSchema,
@@ -182,12 +183,13 @@ export async function syntheticMedia(
           });
         return { type: "answer" as const, sdp: peer.localDescription!.sdp };
       }, request.sessionDescription);
-      state.publications = request.tracks.map(({ source }) => ({
+      const publications = request.tracks.map(({ source }) => ({
         id: crypto.randomUUID(),
         participantId: "browser-participant",
         generation: state.generation,
         source,
       }));
+      state.publications.push(...publications);
       state.revision++;
       return fulfill(route, {
         kind: "negotiation",
@@ -195,9 +197,23 @@ export async function syntheticMedia(
         sessionVersion: ++state.producerVersion,
         phase: "awaiting_apply",
         sessionDescription,
-        publications: state.publications,
+        publications,
         subscriptions: [],
         deadline: Date.now() + 15_000,
+      });
+    }
+    if (operation === "unpublish") {
+      const request = UnpublishMediaRequestSchema.parse(
+        route.request().postDataJSON(),
+      );
+      state.publications = state.publications.filter(
+        (p) => !request.sources.includes(p.source),
+      );
+      return fulfill(route, {
+        kind: "completed",
+        operationId: request.operationId,
+        sessionVersion: ++state.producerVersion,
+        revision: ++state.revision,
       });
     }
     if (operation === "resume") {

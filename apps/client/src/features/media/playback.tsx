@@ -5,12 +5,12 @@ export function MediaPlayback({
   stream,
   audio = false,
   label,
-  local = false,
+  fit = false,
 }: {
   stream: MediaStream;
   audio?: boolean;
   label: string;
-  local?: boolean;
+  fit?: boolean;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const sound = useRef<HTMLAudioElement>(null);
@@ -36,9 +36,13 @@ export function MediaPlayback({
       ref={video}
       autoPlay
       playsInline
-      muted={local || !audio}
+      muted
       aria-label={label}
-      className="aspect-video w-full rounded-lg bg-stage-raised object-contain"
+      className={
+        fit
+          ? "size-full object-contain"
+          : "aspect-video w-full rounded-lg bg-stage-raised object-contain"
+      }
     />
   );
 }

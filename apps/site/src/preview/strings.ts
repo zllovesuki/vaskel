@@ -93,6 +93,36 @@ export const STRINGS = {
     "zh-Hant": "{name} · 語音聊天室",
     ja: "{name}・ボイスルーム",
   },
+  "media.expandVideo": {
+    en: "Expand {label}",
+    "zh-Hans": "放大{label}",
+    "zh-Hant": "放大{label}",
+    ja: "{label}を拡大",
+  },
+  "media.personScreen": {
+    en: "{name}’s screen",
+    "zh-Hans": "{name} 的屏幕",
+    "zh-Hant": "{name} 的螢幕",
+    ja: "{name} の画面",
+  },
+  "media.keepScreenHint": {
+    en: "Show the shared screen in a corner while you browse vaskel.",
+    "zh-Hans": "浏览 vaskel. 时，在角落显示共享屏幕。",
+    "zh-Hant": "瀏覽 vaskel. 時，在角落顯示分享的畫面。",
+    ja: "vaskel. 内を移動しても共有画面を隅に表示します。",
+  },
+  "common.close": {
+    en: "Close",
+    "zh-Hans": "关闭",
+    "zh-Hant": "關閉",
+    ja: "閉じる",
+  },
+  "media.hidePictureInPicture": {
+    en: "Hide picture in picture",
+    "zh-Hans": "隐藏画中画",
+    "zh-Hant": "隱藏子母畫面",
+    ja: "ピクチャインピクチャを閉じる",
+  },
   "media.pictureInPicture": {
     en: "Picture in picture",
     "zh-Hans": "画中画",

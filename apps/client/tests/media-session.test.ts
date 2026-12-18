@@ -135,6 +135,9 @@ describe("explicit viewer reception choices", () => {
     session.showVideo(false, false);
     await vi.waitFor(() => expect(requests.at(-1)).toEqual([]));
     expect(session.remoteMedia()).toEqual([]);
+    expect(session.view().selectedScreen).toBe(screen.id);
+    session.updateSnapshot(snapshot([camera]));
+    expect(session.view().selectedScreen).toBeNull();
     expect(failed).not.toHaveBeenCalled();
     session.dispose();
   });
